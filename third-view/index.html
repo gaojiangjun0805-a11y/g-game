@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第三视图 · 空间推理实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101113;color:#f5eee4;font:15px/1.6 system-ui,sans-serif}main{width:min(1160px,92%);margin:auto;padding:24px 0}header,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:10px}header{border-bottom:1px solid #393a3a;padding-bottom:18px}small{color:#eab584;letter-spacing:2px;font:12px monospace}h1{font:34px 'Noto Serif CJK SC',serif;margin:22px 0 5px}p{margin:6px 0 18px;color:#bababa}button,a{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid #494748;padding:8px 16px;border-radius:7px;text-decoration:none}button:hover,a:hover{border-color:#efba8a}button:disabled{opacity:.4;cursor:default}.active,#submit{background:#efb582;color:#201710;border-color:#efb582}section{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:15px}article{background:linear-gradient(155deg,#242526,#171719);border:1px solid #38393a;padding:18px;border-radius:12px}article:last-child{border-color:#806348;background:#241f1d}strong{font-size:17px}svg{width:100%;display:block;margin:8px auto}text{font:13px system-ui;fill:#c3bfba}text.num{font:bold 17px system-ui;fill:#220f05}g[role]{cursor:pointer;outline:none}g[role]:hover rect,g[role]:focus rect{fill:#68482f}#keys{display:flex;gap:8px}#keys button{padding:0;width:32px;height:32px;border-radius:50%}footer{margin:20px 0;flex-wrap:wrap}#status{color:#ffd4a8;flex:1;min-width:220px}dialog{background:#19191b;color:inherit;border:1px solid #6d5746;border-radius:14px;width:min(640px,94%);padding:22px}dialog::backdrop{background:#000c}input{width:100%;accent-color:#edb680}#model{max-height:50vh;width:100%;aspect-ratio:1.6}#help{font-size:14px;color:#cec7bf}#help a{display:inline-block;margin-top:10px}
+@media(max-width:800px){main{padding:12px 0}section{grid-template-columns:1fr 1fr;gap:8px}article{padding:8px}article:last-child{grid-column:1/-1}article:last-child svg{max-width:280px}strong{font-size:14px}h1{font-size:23px;margin:12px 0 4px}body{font-size:13px}button{padding:6px 10px}p,footer{margin:8px 0}header{padding-bottom:10px}svg{margin:0 auto}article small{font-size:10px}#status{min-width:100%}footer{justify-content:flex-end}text{font-size:17px}text.num{font-size:19px}}
+</style>
+<main><header><small>AXIS　/　空间推理实验</small><button onclick="help.showModal()">玩法与装置 ↗</button></header>
+<div class="row"><h1>补出第三视图</h1><small id="count"></small></div>
+<p>找出两幅图中等高的铜盘。用正面图确定左右，用右侧图确定前后，再点选俯视图中的格子。</p>
+<section><article><div class="row"><strong>正面图</strong><small>01　左右</small></div><div id="front"></div></article>
+<article><div class="row"><strong>右侧图</strong><small>02　前后</small></div><div id="side"></div></article>
+<article><div class="row"><strong>俯视图</strong><div id="keys"></div></div><div id="topview"></div></article></section>
+<footer><div id="status" aria-live="polite"></div><button id="hint">提示</button><button id="reset">重填</button><button id="submit">检查答案</button></footer></main>
+<dialog id="help"><div class="row"><strong>如何在脑中拼出三维位置？</strong><button onclick="help.close()">关闭</button></div><p>吊架有 5 列、4 排，每个位置各有一枚铜盘。每题只有亮起的盘参与，且高度各不相同。图中的圆表示盘心。</p>① 在正面图找编号，记下它在哪一列、哪一层。<br>② 在右侧图找同一层，从左到右依次是前排到后排。<br>③ 在俯视图找交点，最下方是前排。点编号可改选，点已占用的格子可替换。<p>例如，正面在第 2 列、右侧在最左边的镜盘，应放在俯视图最下排第 2 格。</p>提交正确答案后，拖动滑杆观察三维吊阵。灵感来自 ART+COM 的 Pendulum Casa V。<br><a href="proposal.pdf">研发方案 PDF</a> <a href="index.html" download="Axis.html">保存原型</a></dialog>
+<dialog id="result"><div class="row"><strong>位置正确 · 转动吊阵验证</strong><button onclick="result.close()">返回</button></div><div id="model"></div><label>水平视角　<span id="degree"></span><input id="angle" type="range" min="0" max="90" value="38"></label><label>俯视角　<span id="elev"></span><input id="tilt" type="range" min="0" max="90" value="25"></label><div class="row"><button onclick="view(0,0)">正面</button><button onclick="view(90,0)">右侧</button><button onclick="view(0,90)">俯视</button><button id="next" class="active">下一题</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),msg=$('status'),levels=[[[1,0,3],[3,2,1]],[[4,1,2],[0,3,4],[2,0,0]],[[2,3,0],[0,1,3],[4,2,1],[1,0,4]],[[3,2,4],[3,0,1],[0,2,2],[1,3,0]],[[1,3,2],[4,0,4],[2,1,0],[1,0,3],[3,2,1]]];
+let idx=0,q,sel,ans,won=false;
+const label=(x,y,v,cl='')=>`<text class="${cl}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${v}</text>`;
+function svg(id,body,box='0 0 320 312'){$(id).innerHTML=`<svg viewBox="${box}"><defs><linearGradient id="cu${id}" x2="85%" y2="60%"><stop stop-color="#9c4f26"/><stop offset=".43" stop-color="#ffdaa6"/><stop offset=".7" stop-color="#d98b50"/><stop offset="1" stop-color="#a7542a"/></linearGradient></defs>${body}</svg>`}
+function disk(id,x,y,n,focus=false){return (focus?`<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="#ffc182" stroke-width="2"/>`:'')+`<circle cx="${x}" cy="${y}" r="18" fill="url(#cu${id})" stroke="#ffe1bb"/>`+label(x,y,n,'num')}
+function grid(id){let top=id==='topview',right=id==='side',cols=right?4:5,rows=top?4:5,X=i=>right?75+i*58:54+i*53,Y=i=>top?235-i*54:251-i*53,b='';
+for(let y=0;y<rows;y++){
+if(!top)b+=label(13,Y(y),y+1);
+for(let x=0;x<cols;x++){let j=ans.indexOf(y*5+x),pos=top?`role="button" tabindex="0" aria-label="第${x+1}列 前起第${y+1}排" onclick="put(${y*5+x})" onkeydown="if(event.key==='Enter')put(${y*5+x})"`:'';
+b+=`<g ${pos}><rect x="${X(x)-25}" y="${Y(y)-25}" width="50" height="50" rx="5" fill="#ffffff06" stroke="#ffffff12"/><circle cx="${X(x)}" cy="${Y(y)}" r="2" fill="#827469"/>${top&&j>=0?disk(id,X(x),Y(y),j+1,j===sel):''}</g>`}}
+if(top)b+=label(160,18,'后排')+label(160,290,'前排');
+else{for(let [x,z,y] of q){let a=X(right?z:x);for(let k of [-1,1])b+=`<path d="M${a+k*16} 0 L${a+k*7} ${Y(y)-16}" stroke="#f8c28b55"/>`}
+q.forEach(([x,z,y],i)=>b+=disk(id,X(right?z:x),Y(y),right?'':i+1,!right&&i===sel));
+b+=label(X(0),296,right?'前排':'左')+label(X(cols-1),296,right?'后排':'右')}
+svg(id,b)}
+function render(){['front','side','topview'].forEach(grid);keys.innerHTML=q.map((_,i)=>`<button class="${sel===i?'active':''}" onclick="choose(${i})">${i+1}</button>`).join('');submit.disabled=ans.includes(-1);submit.textContent=won?'三维验证':'检查答案';msg.textContent=won?'全部正确，可再次查看三维位置。':'请放置 '+(sel+1)+' 号盘　·　已放 '+ans.filter(a=>a>=0).length+' / '+q.length}
+function choose(i){sel=i;render()}
+function put(p){if(won)return;let i=ans.indexOf(p);if(i>=0)ans[i]=-1;ans[sel]=p;choose(ans.includes(-1)?ans.indexOf(-1):sel)}
+function init(){q=levels[idx];won=false;ans=q.map(()=>-1);count.textContent='0'+(idx+1)+' / 05';choose(0)}
+reset.onclick=init;hint.onclick=()=>{let [x,z,y]=q[sel];msg.textContent=`${sel+1} 号盘在第 ${y+1} 层。右侧图从左数第 ${z+1} 格，对应俯视图从下数第 ${z+1} 排。`}
+submit.onclick=()=>{let i=q.findIndex(([x,z],j)=>ans[j]!==x+z*5);if(i>=0){choose(i);msg.textContent=(i+1)+' 号盘的'+(ans[i]%5!==q[i][0]?'左右位置有误，请对照正面图。':'前后位置有误，右侧图左端对应俯视图下方。');return}won=true;render();next.textContent=idx===4?'再来一轮':'下一题';view(38,25);result.showModal()}
+next.onclick=()=>{result.close();idx=(idx+1)%5;init()}
+function view(a,b){angle.value=a;tilt.value=b;degree.textContent=a+'°';elev.textContent=b+'°';a*=Math.PI/180;b*=Math.PI/180;let C=Math.cos,S=Math.sin,proj=(x,z,y)=>[300+61*(x*C(a)+z*S(a)),190-61*(y*C(b)+(z*C(a)-x*S(a))*S(b))],l='',r='';
+for(let x=-2;x<=2;x++)for(let z=-1.5;z<=1.5;z++){let [u,v]=proj(x,z,-2.55);l+=`<circle cx="${u}" cy="${v}" r="3" fill="#907865"/>`}
+q.forEach(([x,z,y],i)=>{let [u,v]=proj(x-2,z-1.5,y-2);for(let k of [-1,1]){let [m,n]=proj(x-2+k*.25,z-1.5,3);l+=`<path d="M${m} ${n}L${u} ${v}" stroke="#d7b29380"/>`}r+=disk('model',u,v,i+1)});svg('model',l+r,'0 0 600 380')}
+angle.oninput=tilt.oninput=()=>view(+angle.value,+tilt.value);init()
+</script></html>
