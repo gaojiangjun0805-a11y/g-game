@@ -202,10 +202,34 @@ dialog b {color:var(--gold)}
   #replay .long {display:none}
   .foot {font-size:11px}
 }
+#demo {border-color:#397381;background:#143746;color:#a2f1f8}
+#demo:hover {background:#1a4859}
+.auto-tools .tool {white-space:nowrap;padding:9px 12px;gap:6px}
+#path span.assisted {background:#153e4e;color:#a2f1f8}
+@media(min-width:801px) and (max-width:920px) {
+  .sizes button {padding:0 7px}
+  .auto-tools .tool {padding:9px 8px}
+  .auto-tools {gap:5px}
+}
+@media(max-width:800px) {
+  .auto-tools {gap:6px}
+  .auto-tools .tool,.auto-tools #shuffle {padding:6px 8px;gap:4px}
+}
+@media(max-width:390px) {
+  .auto-tools .tool,.auto-tools #shuffle {font-size:12px;padding:7px 6px}
+  .size-label {margin:0;font-size:13px}
+}
+@media(max-width:345px) {
+  .auto-tools svg {display:none}
+}
 </style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="playIcon" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="fastIcon" viewBox="0 0 24 24"><path d="M3 5 12 12 3 19ZM12 5 21 12 12 19Z"/></symbol>
+  <symbol id="stopIcon" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
   <symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
   <symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
@@ -234,12 +258,16 @@ dialog b {color:var(--gold)}
       <span class="size-label" id="sizeLabel">盘面大小</span>
       <div id="sizes" class="sizes" role="group" aria-labelledby="sizeLabel"></div>
     </div>
-    <button id="shuffle" class="row tool"><svg aria-hidden="true"><use href="#shuffleIcon"/></svg>换一题</button>
+    <div class="row auto-tools">
+      <button id="demo" class="row tool"><svg aria-hidden="true"><use href="#playIcon"/></svg><span>自动演示</span></button>
+      <button id="complete" class="row tool"><svg aria-hidden="true"><use href="#fastIcon"/></svg><span>自动完成</span></button>
+      <button id="shuffle" class="row tool"><svg aria-hidden="true"><use href="#shuffleIcon"/></svg>换一题</button>
+    </div>
   </section>
   <section class="arena" aria-label="灯阵挑战">
     <div class="current panel">
       <div class="row between">
-        <h2 class="row"><svg aria-hidden="true"><use href="#grid"/></svg>当前盘面</h2>
+        <h2 class="row"><svg aria-hidden="true"><use href="#grid"/></svg><span id="currentTitle">当前盘面</span></h2>
         <div class="row moves"><div id="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong id="count">0</strong> / 6 步</div>
       </div>
       <div id="board" class="board" role="img"></div>
@@ -273,6 +301,8 @@ dialog b {color:var(--gold)}
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="row between"><h2 id="guideTitle">玩法说明</h2><button id="close" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
   <p>按下一个按钮算一步。用 <b>6 步</b>让每盏灯都与目标一致，按钮可以重复使用。超过 6 步后仍可练习。</p>
+  <p><b>自动演示</b> 从起点逐步展示六步解法，可随时暂停或手动接着试。「返回原局」恢复演示前的进度。</p>
+  <p><b>自动完成</b> 从当前盘面快速接着解，保留已走的步骤，总步数可能超过六步。蓝色按键记录表示程序操作。</p>
   <p id="guideRules"></p>
   <p>箭头指向灯的移动方向。镜像时，整盘的灯同时沿左右或上下方向对调。原地反转时，<b>＋</b> 表示亮起，<b>−</b> 表示熄灭。点「慢放」可重看上一步，不计步数。</p>
   <p>关闭「显示规则」可以自己推理。切换尺寸会保留各盘面的进度。「换一题」会替换当前尺寸的题目。</p>
@@ -398,11 +428,120 @@ function newPuzzle(n,rules,previous) {
   return {goal,start:sixStepsAway(goal,rules).find(s=>s!==previous.start)};
 }
 
+// 已知从起点到目标只有六步。先倒推六步，再从玩家的盘面正向找交点。
+function solve({state,goal,rules,path}) {
+  const suffix=new Map([[goal,[]]]);
+  let frontier=[goal];
+  for(let depth=0;depth<limit && !suffix.has(state);depth++) {
+    const next=[];
+    for(const s of frontier) rules.forEach((rule,i)=>{
+      const previous=rule.apply(s,true);
+      if(suffix.has(previous)) return;
+      suffix.set(previous,[i,...suffix.get(s)]);
+      next.push(previous);
+    });
+    frontier=next;
+  }
+  if(suffix.has(state)) return suffix.get(state);
+  const seen=new Set([state]);
+  frontier=[[state,[]]];
+  for(let depth=0;depth<limit;depth++) {
+    const next=[];
+    for(const [s,keys] of frontier) {
+      for(let i=0;i<rules.length;i++) {
+        const result=rules[i].apply(s);
+        if(seen.has(result)) continue;
+        if(suffix.has(result)) return [...keys,i,...suffix.get(result)];
+        seen.add(result);
+        next.push([result,[...keys,i]]);
+      }
+    }
+    frontier=next;
+  }
+  // 离目标很远时，沿历史反向回到可解区。镜像、转圈、再镜像可反向转圈。
+  const keys=[];
+  for(let j=path.length-1;j>=0;j--) {
+    const {index,before}=path[j];
+    if(index<2) keys.push(2,index,2);
+    else keys.push(index);
+    if(suffix.has(before)) return keys.concat(suffix.get(before));
+  }
+  throw new Error('找不到初始盘面');
+}
+
 const $ = id=>document.getElementById(id);
 const games = new Map();
 const number = i=>String(i+1).padStart(2,'0');
 let game;
 let reveal = true;
+
+// 演示用单独的盘面，原局保留在 games 中。每次只执行一步，暂停时不会预先记步。
+let auto=null;
+function inDemo() {
+  return game!==games.get(game.n);
+}
+function stopAuto() {
+  if(!auto) return;
+  clearTimeout(auto.timer);
+  auto=null;
+  stopMotion();
+}
+function advanceAuto() {
+  if(!auto || auto.paused) return;
+  const index=auto.keys.shift();
+  choose(index,auto.mode);
+}
+function afterMotion() {
+  if(auto) {
+    if(game.state===game.goal || !auto.keys.length) auto=null;
+    else auto.timer=setTimeout(advanceAuto,auto.mode==='demo'?550:45);
+  }
+  render();
+}
+function pauseDemo() {
+  auto.paused=!auto.paused;
+  if(auto.paused) {
+    clearTimeout(auto.timer);
+    cancelAnimationFrame(frameId);
+  } else if(playing) playing.resume();
+  else advanceAuto();
+  render();
+}
+function startAuto(mode) {
+  stopAuto();
+  stopMotion();
+  if(mode==='demo') game={...game,state:game.start,path:[]};
+  auto={mode,keys:solve(game),paused:false};
+  render();
+  if(mode==='demo') auto.timer=setTimeout(advanceAuto,450);
+  else advanceAuto();
+}
+function renderAuto() {
+  const demo=inDemo();
+  const demoLabel=auto?.mode==='demo' ? (auto.paused?'继续演示':'暂停演示') : demo?'重新演示':'自动演示';
+  const completeLabel=demo?'返回原局':auto?'停止播放':'自动完成';
+  $('demo').querySelector('span').textContent=demoLabel;
+  $('complete').querySelector('span').textContent=completeLabel;
+  $('demo').querySelector('use').setAttribute('href',demoLabel==='暂停演示'?'#pauseIcon':'#playIcon');
+  $('complete').querySelector('use').setAttribute('href',demo?'#back':auto?'#stopIcon':'#fastIcon');
+  $('demo').title=demoLabel==='自动演示'?'从初始盘面演示六步解法':demoLabel;
+  $('complete').title=completeLabel==='自动完成'?'从当前盘面继续解到目标':completeLabel;
+  $('complete').disabled=!demo&&!auto&&game.state===game.goal;
+  $('currentTitle').textContent=demo?'演示盘面':'当前盘面';
+  if(auto && !playing) {
+    $('status').textContent=auto.paused?'演示已暂停':auto.mode==='demo'?
+      (game.path.length?'下一步 · 按钮 '+number(auto.keys[0]):'准备演示'):'自动完成中';
+  }
+}
+$('demo').onclick=()=>{
+  if(auto?.mode==='demo') pauseDemo();
+  else startAuto('demo');
+};
+$('complete').onclick=()=>{
+  if(inDemo()) selectSize(game.n);
+  else if(auto) {stopAuto();render()}
+  else if(game.state!==game.goal) startAuto('complete');
+};
 
 // 使用实际按键映射生成轨迹。真实盘面保留操作结果，动画层依次展示每一步。
 const pending = [];
@@ -418,7 +557,7 @@ function stopMotion() {
 }
 function motionStatus() {
   const {index,reverse,slow}=playing;
-  const label=slow?'慢放':reverse?'撤销':'';
+  const label=auto?.paused?'已暂停 · ':slow?'慢放':reverse?'撤销':auto?number(index)+' · ':'';
   $('status').textContent=label+(reveal?game.rules[index].name:'按钮 '+number(index))+
     (pending.length?' · 待播 '+pending.length:'');
   $('controls').children[index].classList.add('playing-key');
@@ -462,7 +601,7 @@ function playNext() {
   motionStatus();
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&!slow;
-  const duration=(slow?1.9:1)*(mirror?850:rule.flip?1000:1100);
+  const duration=(slow?1.9:auto?.mode==='complete'?0.33:1)*(mirror?850:rule.flip?1000:1100);
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*(3-2*x);
   const symbol=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -521,17 +660,22 @@ function playNext() {
       orb.style.transform=`scale(${reduced?1:1-.33*Math.sin(Math.PI*clamp(t/.68))})`;
     }
   }
-  let started;
+  let previous, progress=0;
+  playing.resume=()=>{
+    previous=undefined;
+    frameId=requestAnimationFrame(tick);
+  };
   function tick(now) {
-    started??=now;
-    const elapsed=(now-started)/duration;
+    progress+=now-(previous??now);
+    previous=now;
+    const elapsed=progress/duration;
     if(elapsed>=1) {
       layer.remove();
       board.classList.remove('playing');
       $('controls').children[index].classList.remove('playing-key');
       playing=null;
       if(pending.length) playNext();
-      else render();
+      else afterMotion();
       return;
     }
     if(rule.flip) flip(elapsed);
@@ -566,25 +710,31 @@ function render() {
   const diff=[...state].filter((v,i)=>v!==goal[i]).length;
   $('status').textContent=won ? (steps<=limit ? `挑战成功！共用 ${steps} 步` : `已用 ${steps} 步完成，试试 6 步内解开`)
     : steps>=limit ? '可继续练习，或撤销重试' : `与目标相差 ${diff} 盏灯`;
-  $('status').classList.toggle('win',won && steps<=limit);
+  if(won && path.at(-1)?.mode) {
+    $('status').textContent=(inDemo()?'演示完成':'自动完成')+' · '+steps+' 步';
+  }
+  $('status').classList.toggle('win',won && steps<=limit && !auto);
+  renderAuto();
   $('undo').disabled=!steps;
   $('replay').disabled=!steps || pending.length>0;
   if(playing) motionStatus();
   for(const b of $('controls').children) b.disabled=won;
   $('path').replaceChildren();
   if (!steps) $('path').textContent='尚未按键';
-  path.forEach(({index},i)=>{
+  path.forEach(({index,mode},i)=>{
     if (i) $('path').insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#next"/></svg>');
     const chip=document.createElement('span');
     chip.textContent=number(index);
+    if(mode) chip.classList.add('assisted');
     chip.title=`第 ${i+1} 步 · ${reveal?game.rules[index].name:'按钮 '+number(index)}`;
     $('path').append(chip);
   });
 }
-function choose(index) {
+function choose(index,mode=null) {
   if (game.state===game.goal) return;
+  if(!mode) stopAuto();
   const before=game.state;
-  game.path.push({index,before});
+  game.path.push({index,before,mode});
   game.state=game.rules[index].apply(before);
   enqueue({index,before,after:game.state});
   render();
@@ -612,6 +762,7 @@ function showRules() {
   render();
 }
 function selectSize(n) {
+  stopAuto();
   stopMotion();
   if (!games.has(n)) {
     const rules=buildRules(n), puzzle=defaultPuzzle(n,rules);
@@ -631,20 +782,25 @@ for(let n=3; n<=9; n++) {
   $('sizes').append(button);
 }
 $('replay').onclick=()=>{
+  stopAuto();
   const last=game.path.at(-1);
   if(!last) return;
   stopMotion();
   enqueue({...last,after:game.state,slow:true});
+  render();
 };
 $('shuffle').onclick=()=>{
+  stopAuto();
   stopMotion();
+  game=games.get(game.n);
   const puzzle=newPuzzle(game.n,game.rules,game);
   Object.assign(game,puzzle,{state:puzzle.start,path:[]});
   drawBoard($('target'),game.goal);
   render();
 };
-$('reset').onclick=()=>{stopMotion();game.state=game.start;game.path=[];render()};
+$('reset').onclick=()=>{stopAuto();stopMotion();game.state=game.start;game.path=[];render()};
 $('undo').onclick=()=>{
+  stopAuto();
   const last=game.path.pop();
   if(last) {
     const before=game.state;
@@ -654,7 +810,10 @@ $('undo').onclick=()=>{
   }
 };
 $('reveal').onclick=()=>{reveal=!reveal;showRules()};
-$('help').onclick=()=>$('guide').showModal();
+$('help').onclick=()=>{
+  if(auto?.mode==='demo'&&!auto.paused) pauseDemo();
+  $('guide').showModal();
+};
 $('close').onclick=()=>$('guide').close();
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||$('guide').open) return;
