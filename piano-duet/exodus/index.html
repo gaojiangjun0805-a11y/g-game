@@ -1,0 +1,222 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>出埃及记 · 琴弦迷阵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060e1b;color:#f0f6ff;font:16px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;--a:#71e5ff;--b:#ffc269;--m:#7ee9c6}main{max-width:1650px;margin:auto;padding:0 3vw}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;min-height:80px;border-bottom:1px solid #223449;padding:10px 0}strong{font-size:22px;letter-spacing:3px}small,label{color:#a4bbd4}button,select{font:inherit;cursor:pointer;border-radius:9px;padding:10px 16px;background:#1a2e46;color:#eaf5ff;border:1px solid #30465e}button:hover,button.on{border-color:#84e6dc;color:var(--m)}button.primary{color:#041d24;background:var(--m);font-weight:bold}button:disabled{opacity:.36;cursor:default}nav button{font-size:15px;background:transparent;border-color:transparent}article{display:grid;grid-template-columns:minmax(0,1fr) min(36vw,480px);gap:2vw;align-items:center;min-height:calc(100vh - 84px)}canvas{display:block;width:100%;max-height:calc(100vh - 96px);aspect-ratio:1;object-fit:contain;margin:auto}aside{border:1px solid #24374e;border-radius:22px;background:#0d1a2c;padding:clamp(18px,2vw,34px);margin:15px 0}h1{font-size:clamp(24px,2.2vw,36px);margin:8px 0 14px}p{color:#bdd0e4;margin:10px 0 20px}em{font-style:normal;color:var(--m);font-weight:650;letter-spacing:2px;font-size:14px}.stats{display:flex;justify-content:space-between;padding:20px 0;margin:20px 0;border-block:1px solid #24374e}.stats b{font-size:32px;display:block;font-variant-numeric:tabular-nums}input{accent-color:var(--m);width:100%;margin:19px 0}.foot{margin-top:22px;display:flex;gap:16px;flex-wrap:wrap}a{color:#a3c4e4;cursor:pointer;text-decoration:underline;font-size:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}.grid div{background:#14263c;text-align:center;padding:5px;border-radius:7px}.grid b{display:block}.grid .ok{background:#17534c;color:#abffe6}.grid .off{opacity:.45}#msg{color:var(--m);min-height:26px}#stage{min-width:0;display:flex;justify-content:center}#stage canvas{width:min(100%,calc(100vh - 96px));height:auto;flex:none}body.full header,body.full aside{display:none}body.full article{display:block}body.full #stage canvas{width:min(100vw,100vh);max-height:100vh}body.full main{padding:0}
+@media(max-width:850px){article{display:block}#stage canvas{width:100%;max-height:none}aside{margin:5px 0}nav button{padding:7px}header{justify-content:center}body.full #stage{min-height:100vh;align-items:center}}
+#mix{display:flex;gap:5px;margin-bottom:12px}#mix button{padding:9px 2px;flex:1;font-size:15px}#mix .on{background:#214054}#mix button:nth-child(2).on{color:var(--a);border-color:var(--a)}#mix button:last-child.on{color:var(--b);border-color:var(--b)}
+header strong{white-space:nowrap}nav button{padding:8px 10px}
+.bank,#tools,#maprow{display:none}.stars aside{display:none}.stars article{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:1.5vw;align-content:center;min-height:0}.stars .bank{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--a)}#rightbank{color:var(--b)}
+.railhead{display:flex;align-items:center;justify-content:space-between;font-weight:bold;margin-bottom:6px}.railhead small{font-weight:400;font-size:12px}
+.tile{background:#102239;padding:0 9px;height:clamp(31px,4.8vh,58px);border-radius:6px;display:flex;align-items:center;gap:7px;color:inherit;cursor:grab;width:100%;border-color:#1d3853;touch-action:manipulation}.tile:hover,.tile.sel{color:inherit;border-color:currentColor;background:#223d55}.tile.sel{box-shadow:0 0 0 2px currentColor}.tile small{width:19px;font-size:12px}.tile b{width:19px}.tile svg{flex:1;min-width:0;pointer-events:none}
+.stars #tools,.stars #maprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:13px auto}.stars #maprow{justify-content:space-between}.stars #tools{padding:12px 0;border-top:1px solid #20354e}.stars #tools button,.stars #maprow button{padding:7px 12px;font-size:15px}
+#feedback{min-width:250px;font-size:15px;text-align:center;color:var(--m)}.stars #stage{display:flex;flex-direction:column;align-items:center}.stars #stage canvas{width:min(100%,59vh);border-radius:18px}.stars #mapname{display:block}#mapname{text-align:center;font-size:14px;color:#aac7df}.stars.full .bank,.stars.full #tools,.stars.full #maprow,.stars.full #mapname{display:none}.stars.full #stage canvas{width:min(100vw,100vh);border-radius:0}.stars.full article{display:block}
+@media(max-width:960px){.stars article{grid-template-columns:1fr 1fr;gap:12px}.stars #stage{grid-column:1/3;grid-row:1}.stars #stage canvas{width:min(100%,42vh)}.railhead small{display:none}.tile{padding:0 3px;gap:3px;height:34px}.tile b,.tile small{font-size:12px;width:14px}.stars #maprow{font-size:13px;justify-content:center}.stars #tools{position:sticky;bottom:0;background:#060e1bf5;z-index:2;gap:5px}.stars #tools button{padding:6px 8px;font-size:13px}.stars #tools #feedback{width:100%}nav{justify-content:center;gap:2px}nav button{font-size:13px;padding:6px}}
+details{margin-top:15px;color:#bbd0e6;font-size:14px}summary{cursor:pointer}#mix button{font-size:14px}aside p{font-size:15px}#mix .on{color:var(--m)}.stats{margin:12px 0;padding:10px 0}.foot{margin-top:14px}nav a{text-decoration:none;padding:6px}h1 small{font-size:18px}
+</style>
+<main><header><div><strong>琴弦迷阵</strong>　<small>EXODUS　/　12 × 12</small></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><a href="../">星河回响</a><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>从顶端向两侧数位置。点选同色两行或拖动交换，让所有交点与星图重合。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button onclick="viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/exodus/695999850?i=696000306" target="_blank" rel="noopener">在 Apple Music 收听原曲 ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
+<script>
+const [pitch,events,path]=[[77, 76, 74, 72, 70, 69, 65, 64, 62, 60, 58, 57, 31, 33, 36, 38, 40, 41, 43, 46, 50, 52, 53, 55], [[[4.219, 4.515, 53], [10.781, 11.234, 65], [20.469, 21.234, 47], [21.25, 21.547, 45], [39.375, 39.672, 58], [45.781, 46.547, 49], [67.5, 67.953, 49], [68.594, 68.89, 45], [68.906, 69.203, 58], [69.844, 70.14, 45], [74.375, 74.671, 63], [74.688, 74.828, 61], [83.125, 83.265, 60], [86.094, 86.546, 56], [86.562, 87.171, 64], [87.812, 88.265, 57]], [[5.312, 5.765, 52], [12.969, 13.265, 49], [16.875, 17.328, 79], [23.125, 23.734, 58], [30.469, 31.078, 50], [33.75, 34.047, 44], [40.312, 41.078, 63], [45.312, 45.453, 52], [51.25, 51.703, 61], [51.719, 52.172, 68], [56.562, 56.859, 50], [57.812, 58.109, 44], [79.531, 79.828, 46], [80.156, 80.609, 48], [80.625, 80.921, 48], [87.188, 87.796, 65], [89.531, 89.671, 57]], [[0.156, 0.609, 59], [6.562, 6.703, 51], [11.406, 11.546, 56], [18.75, 19.047, 71], [19.062, 19.359, 74], [35.625, 36.39, 60], [36.406, 36.859, 53], [38.75, 39.359, 70], [41.719, 42.172, 62], [42.812, 43.109, 68], [43.125, 43.265, 54], [47.188, 47.328, 51], [52.5, 52.797, 48], [56.094, 56.234, 49], [70.0, 70.14, 59], [72.969, 73.109, 53], [73.906, 74.359, 70], [76.094, 76.859, 69], [78.438, 78.89, 62], [78.906, 79.046, 59], [85.156, 85.609, 67]], [[5.469, 5.609, 52], [6.25, 6.546, 69], [8.75, 9.515, 69], [16.406, 16.859, 77], [16.875, 17.328, 61], [22.812, 23.265, 66], [23.594, 23.89, 55], [26.562, 26.859, 52], [40.938, 41.39, 65], [43.594, 44.047, 58], [44.375, 44.984, 53], [45.781, 46.078, 61], [46.094, 46.234, 55], [51.25, 51.703, 80], [51.719, 52.328, 80], [56.562, 57.015, 63], [57.5, 57.953, 56], [57.969, 58.109, 56], [60.0, 60.14, 57], [61.562, 62.015, 65], [64.844, 65.14, 49], [71.094, 71.39, 59], [73.125, 73.89, 79], [79.062, 79.515, 68], [79.531, 80.296, 78], [80.312, 80.921, 78], [80.938, 81.078, 66], [82.031, 82.328, 65], [88.906, 89.671, 73], [89.688, 89.984, 68]], [[4.219, 4.515, 56], [4.531, 4.828, 51], [26.094, 27.172, 59], [31.25, 31.547, 50], [39.219, 39.515, 46], [61.094, 61.547, 64], [72.188, 72.64, 62], [78.438, 78.578, 53], [81.25, 82.015, 66], [82.031, 82.171, 54], [87.812, 88.421, 70], [88.438, 88.734, 72]], [[1.094, 1.546, 77], [1.562, 1.703, 61], [6.562, 6.859, 68], [8.125, 8.421, 75], [8.438, 8.578, 77], [13.125, 13.421, 64], [15.781, 16.234, 81], [16.25, 16.859, 71], [18.125, 18.578, 73], [19.375, 19.672, 68], [19.688, 20.14, 62], [20.156, 20.609, 70], [20.625, 21.078, 78], [22.656, 22.953, 62], [23.906, 24.672, 77], [25.625, 26.078, 65], [27.188, 27.328, 60], [28.906, 29.047, 62], [31.562, 32.797, 66], [33.594, 33.89, 71], [47.969, 48.265, 65], [48.75, 49.828, 74], [50.156, 50.609, 78], [50.625, 51.234, 76], [51.25, 51.703, 75], [51.719, 52.328, 82], [52.344, 52.484, 65], [52.5, 52.64, 65], [53.438, 53.734, 69], [55.0, 55.453, 70], [55.469, 55.609, 59], [55.938, 56.234, 64], [56.719, 56.859, 62], [57.5, 57.953, 65], [60.625, 60.765, 65], [62.031, 62.172, 62], [64.844, 65.296, 69], [65.312, 65.765, 66], [66.094, 66.234, 60], [66.875, 67.328, 68], [67.344, 67.484, 65], [67.5, 67.796, 72], [68.594, 69.671, 75], [69.688, 69.984, 65], [70.0, 70.14, 72], [70.781, 71.078, 64], [71.875, 72.015, 65], [82.5, 83.265, 74], [86.094, 86.234, 59], [86.562, 86.859, 69], [86.875, 87.328, 73], [87.344, 87.64, 69]], [[0.156, 0.296, 54], [1.25, 1.546, 65], [1.562, 2.015, 63], [4.375, 4.515, 56], [6.562, 7.015, 65], [8.125, 8.734, 70], [20.625, 20.922, 58], [20.938, 21.703, 66], [27.969, 28.265, 68], [29.375, 29.984, 62], [30.0, 30.297, 61], [35.469, 35.922, 54], [35.938, 36.234, 56], [39.375, 39.984, 68], [41.406, 41.859, 55], [45.781, 46.703, 75], [55.0, 55.453, 65], [55.469, 55.922, 77], [55.938, 56.547, 70], [63.125, 64.046, 65], [65.312, 65.921, 70], [66.406, 67.015, 71], [67.031, 67.328, 69], [67.344, 67.484, 68], [67.5, 67.796, 69], [67.812, 68.421, 74], [68.75, 69.203, 76], [69.531, 69.671, 54], [74.375, 74.828, 59], [82.344, 82.484, 61], [82.5, 83.109, 70], [83.125, 83.265, 69], [85.469, 85.921, 69], [85.938, 86.546, 77], [86.562, 86.859, 72], [86.875, 87.171, 77], [87.656, 88.578, 67]], [[5.312, 5.921, 51], [5.938, 6.234, 53], [7.969, 8.109, 56], [10.312, 10.765, 61], [14.375, 14.671, 62], [21.875, 22.172, 56], [23.125, 23.422, 51], [23.438, 23.734, 56], [25.312, 25.765, 49], [29.062, 29.359, 46], [32.656, 32.953, 68], [32.969, 33.734, 72], [40.312, 40.609, 58], [40.625, 41.234, 67], [44.375, 44.984, 54], [45.0, 45.297, 63], [45.312, 45.765, 72], [47.969, 48.109, 59], [48.594, 48.89, 54], [50.781, 51.234, 62], [51.25, 51.703, 64], [51.719, 52.328, 70], [57.5, 58.109, 64], [60.0, 60.14, 60], [60.469, 60.922, 68], [62.5, 62.797, 67], [62.812, 63.109, 74], [64.219, 64.671, 59], [64.688, 65.14, 63], [65.938, 66.39, 74], [79.062, 79.359, 49], [80.312, 80.609, 50], [81.094, 81.234, 54], [87.5, 87.64, 66], [88.906, 89.203, 64], [89.219, 89.984, 69]], [[1.562, 1.859, 62], [3.438, 4.203, 77], [5.156, 5.296, 65], [7.656, 7.953, 65], [18.75, 19.203, 69], [26.25, 26.547, 60], [26.562, 27.015, 64], [29.844, 29.984, 55], [30.156, 30.609, 73], [35.156, 35.453, 59], [35.938, 36.39, 60], [36.406, 36.859, 73], [36.875, 37.015, 72], [37.656, 37.797, 56], [39.688, 40.14, 65], [41.875, 42.015, 57], [42.344, 42.484, 56], [42.812, 42.953, 67], [52.5, 52.797, 59], [53.281, 53.734, 60], [53.75, 54.203, 65], [55.156, 55.297, 56], [55.781, 56.547, 69], [61.25, 62.015, 61], [63.281, 63.578, 64], [63.594, 63.89, 57], [65.625, 66.078, 77], [66.562, 67.015, 62], [72.969, 73.265, 52], [73.906, 74.359, 57], [76.406, 76.703, 62], [77.344, 77.796, 55], [78.125, 78.265, 53], [85.781, 86.234, 60], [87.031, 87.328, 58], [87.812, 88.265, 57], [88.281, 88.578, 59]], [[6.25, 6.546, 60], [9.688, 10.14, 65], [22.5, 22.797, 58], [22.812, 23.265, 60], [23.281, 23.89, 58], [23.906, 24.359, 56], [24.375, 24.672, 62], [25.0, 25.922, 62], [27.5, 27.64, 54], [28.125, 28.265, 53], [28.594, 29.203, 61], [40.312, 40.453, 52], [40.781, 41.39, 67], [44.844, 44.984, 60], [45.0, 45.609, 66], [45.625, 45.765, 55], [50.781, 51.234, 63], [51.25, 51.703, 71], [51.719, 52.172, 61], [58.125, 58.734, 64], [58.75, 59.359, 68], [60.312, 60.765, 66], [62.188, 62.64, 70], [62.656, 63.109, 65], [64.688, 65.14, 57], [71.25, 71.546, 51], [73.438, 73.89, 65], [74.375, 74.828, 48], [78.906, 80.296, 66], [80.312, 80.609, 55], [80.938, 81.234, 59], [89.062, 89.359, 62], [89.375, 89.828, 53]], [[4.219, 4.515, 50], [63.438, 64.046, 71], [64.062, 64.203, 63], [71.562, 71.859, 53], [72.188, 72.484, 60], [77.344, 77.796, 62], [77.812, 78.734, 73], [78.75, 78.89, 64], [83.594, 84.515, 69], [84.531, 85.453, 59]], [[0.156, 0.453, 56], [0.938, 1.234, 49], [1.25, 1.39, 58], [1.875, 2.171, 63], [6.875, 7.015, 57], [8.75, 8.89, 54], [9.219, 9.359, 54], [10.0, 10.14, 54], [12.969, 13.265, 63], [13.281, 13.421, 63], [13.75, 13.89, 56], [18.125, 18.89, 54], [18.906, 19.359, 54], [19.375, 20.14, 66], [20.781, 21.078, 54], [22.656, 22.797, 60], [23.125, 24.203, 69], [24.531, 24.984, 60], [27.656, 28.265, 67], [30.469, 30.922, 55], [31.562, 32.172, 74], [32.188, 32.64, 72], [32.656, 33.109, 73], [33.125, 33.265, 61], [33.75, 34.047, 57], [34.062, 34.203, 64], [35.938, 36.39, 63], [40.469, 40.609, 52], [43.594, 43.734, 58], [44.062, 44.984, 65], [45.0, 45.453, 63], [48.906, 49.359, 57], [49.375, 49.515, 53], [50.156, 50.297, 57], [50.625, 51.234, 68], [51.562, 51.703, 56], [52.188, 52.328, 56], [52.656, 52.797, 62], [53.125, 53.422, 70], [53.438, 54.203, 70], [54.531, 54.984, 63], [55.312, 55.922, 64], [55.938, 56.547, 67], [56.562, 57.328, 66], [57.344, 57.64, 61], [57.656, 58.109, 62], [60.469, 60.922, 51], [62.031, 62.328, 61], [62.656, 62.953, 60], [64.844, 65.296, 60], [65.625, 66.39, 55], [66.719, 67.015, 56], [67.031, 67.484, 55], [67.5, 67.64, 56], [67.969, 68.109, 52], [68.75, 69.046, 62], [69.062, 69.359, 50], [69.844, 69.984, 57], [70.625, 71.078, 55], [71.875, 72.171, 50], [82.969, 83.109, 54], [87.188, 87.796, 58]], [[2.188, 2.64, 57], [3.125, 3.265, 45], [7.969, 8.265, 40], [11.875, 12.328, 55], [26.094, 26.547, 55], [37.031, 37.484, 51], [37.5, 39.203, 48], [46.875, 47.64, 50], [61.094, 61.547, 47], [72.812, 73.109, 41], [76.875, 77.64, 51], [78.281, 78.578, 48], [83.594, 84.984, 55]], [[8.75, 9.203, 54], [10.625, 10.765, 46], [13.125, 13.421, 55], [15.0, 15.609, 48], [21.719, 22.484, 56], [22.5, 22.64, 53], [23.906, 24.359, 57], [27.812, 27.953, 49], [30.625, 31.234, 65], [31.719, 31.859, 48], [32.188, 32.64, 56], [32.656, 33.265, 53], [43.594, 44.515, 62], [47.969, 48.578, 63], [49.375, 49.515, 50], [50.156, 50.765, 65], [53.75, 53.89, 46], [56.719, 56.859, 55], [57.188, 57.484, 53], [59.219, 59.828, 66], [62.188, 62.797, 56], [84.531, 84.828, 39], [86.562, 87.015, 42]], [[5.469, 5.921, 60], [24.844, 25.765, 62], [28.438, 29.047, 63], [29.062, 29.359, 49], [40.312, 41.078, 61], [60.0, 60.765, 57], [64.219, 64.984, 68], [79.688, 79.828, 47], [80.312, 81.078, 66], [89.062, 89.671, 65], [89.688, 89.828, 62]], [[0.0, 0.765, 65], [1.094, 1.546, 54], [1.875, 2.328, 48], [6.562, 7.328, 57], [7.656, 8.109, 57], [17.344, 19.203, 73], [19.219, 20.297, 61], [20.625, 21.39, 60], [21.406, 21.703, 60], [29.531, 29.984, 59], [30.0, 30.297, 61], [35.781, 36.39, 53], [36.875, 37.172, 52], [41.562, 42.172, 58], [42.188, 43.109, 65], [43.594, 43.734, 52], [52.5, 52.953, 66], [52.969, 53.109, 57], [53.438, 53.578, 58], [54.844, 55.922, 58], [55.938, 56.078, 52], [56.406, 56.547, 51], [65.469, 65.609, 63], [65.938, 67.015, 58], [74.219, 74.828, 64], [75.0, 76.703, 78], [85.625, 85.765, 60], [86.25, 86.859, 59], [87.188, 87.328, 50]], [[14.375, 14.671, 67], [14.688, 14.828, 60], [15.0, 15.296, 46], [30.625, 31.078, 60], [31.562, 32.172, 45], [33.125, 33.578, 43], [40.312, 40.609, 37], [43.594, 43.734, 40], [48.438, 49.203, 42], [56.875, 57.797, 63], [57.812, 58.422, 60], [64.531, 64.828, 39]], [[0.469, 1.546, 53], [4.844, 5.14, 50], [7.031, 7.328, 46], [8.438, 8.734, 58], [10.781, 11.703, 67], [11.719, 11.859, 55], [20.156, 20.765, 48], [23.125, 23.734, 39], [28.906, 29.047, 41], [30.0, 30.453, 41], [35.469, 36.078, 44], [39.219, 39.828, 46], [42.344, 42.797, 55], [44.219, 44.984, 44], [45.312, 45.453, 47], [45.781, 46.703, 66], [56.406, 57.484, 50], [63.281, 64.046, 66], [64.062, 64.203, 47], [67.656, 68.109, 54], [69.531, 69.671, 45], [70.0, 70.921, 43], [71.25, 71.703, 45], [71.719, 72.015, 44], [82.5, 82.796, 66], [82.812, 83.421, 72]], [[2.188, 2.484, 66], [3.75, 3.89, 55], [5.625, 5.765, 58], [12.031, 12.64, 70], [25.312, 25.453, 56], [26.094, 26.39, 64], [28.438, 28.578, 56], [28.906, 29.203, 65], [37.812, 38.422, 62], [38.75, 38.89, 59], [46.875, 47.172, 68], [47.188, 47.64, 58], [76.875, 77.328, 60], [77.344, 77.64, 75], [77.656, 78.109, 71], [78.125, 78.421, 65], [78.438, 79.046, 64], [79.062, 79.359, 65], [83.438, 83.734, 65], [83.75, 84.203, 70], [84.219, 84.984, 61]], [[0.0, 0.296, 44], [1.094, 1.546, 41], [1.562, 1.859, 46], [4.375, 5.296, 51], [6.562, 7.015, 40], [8.281, 8.578, 43], [21.25, 21.703, 42], [39.375, 40.14, 56], [63.281, 64.203, 56], [67.656, 68.109, 62], [69.844, 70.453, 63], [70.469, 71.078, 61], [71.406, 71.703, 56], [71.719, 71.859, 50], [72.344, 72.64, 54], [81.406, 82.171, 50], [83.438, 83.578, 47], [85.156, 85.453, 42], [86.406, 86.546, 49], [87.812, 88.265, 56]], [[26.094, 26.547, 54], [26.562, 27.015, 70], [27.031, 27.172, 55], [35.469, 35.765, 52], [36.094, 36.703, 52], [36.719, 37.484, 59], [37.812, 37.953, 58], [38.438, 38.578, 55], [38.906, 39.203, 53], [42.031, 42.172, 52], [42.5, 42.953, 60], [43.281, 43.422, 53], [52.5, 52.64, 61], [52.969, 53.734, 61], [55.0, 55.14, 59], [55.469, 55.765, 59], [56.25, 56.39, 50], [65.469, 65.921, 63], [66.562, 67.015, 59], [67.031, 67.328, 55], [67.344, 67.484, 61], [67.969, 68.109, 52], [68.906, 69.046, 52], [69.844, 69.984, 51], [74.531, 74.828, 60], [74.844, 74.984, 56], [75.156, 76.078, 67], [76.406, 76.703, 61], [77.5, 77.64, 52], [83.438, 83.734, 54], [84.375, 84.515, 57], [85.156, 85.453, 57], [85.469, 85.921, 65], [85.938, 86.234, 55], [86.25, 86.546, 64], [86.562, 87.171, 69]], [[5.938, 6.234, 57], [8.906, 9.203, 53], [10.0, 10.453, 66], [10.469, 10.765, 57], [13.281, 13.421, 47], [14.531, 14.671, 49], [15.0, 15.609, 44], [21.875, 22.328, 52], [22.5, 22.64, 49], [23.281, 23.578, 43], [23.594, 23.89, 51], [24.531, 24.984, 44], [27.344, 28.265, 58], [29.219, 29.359, 45], [31.875, 32.172, 57], [33.75, 34.203, 42], [40.781, 41.234, 47], [54.219, 54.359, 47], [58.594, 59.359, 62], [59.375, 59.828, 51], [59.844, 59.984, 46], [60.625, 60.922, 52], [62.5, 62.797, 50], [64.219, 64.515, 52], [64.531, 64.828, 52], [66.094, 66.39, 71], [79.062, 79.671, 42], [79.688, 80.296, 50], [80.781, 81.078, 43]], [[0.625, 0.765, 60], [1.094, 1.39, 53], [1.875, 2.015, 50], [4.531, 5.14, 58], [7.188, 7.484, 62], [7.5, 7.796, 59], [8.281, 8.578, 45], [8.594, 8.734, 48], [10.781, 11.234, 49], [11.25, 11.859, 54], [20.156, 21.078, 54], [29.531, 29.984, 53], [30.0, 30.609, 58], [35.469, 35.609, 47], [35.938, 36.234, 47], [36.562, 36.703, 46], [39.375, 39.984, 57], [41.875, 42.172, 51], [42.5, 43.109, 63], [43.125, 43.422, 54], [45.781, 46.234, 61], [46.25, 46.859, 61], [56.406, 56.859, 57], [63.125, 63.422, 57], [66.562, 67.015, 66], [67.031, 67.328, 66], [67.344, 67.484, 53], [67.5, 67.796, 56], [67.812, 68.109, 65], [68.594, 68.89, 47], [73.438, 73.578, 45], [82.344, 82.484, 58], [82.5, 82.796, 60], [82.812, 83.109, 58], [83.125, 83.265, 49], [85.938, 86.078, 50], [86.406, 86.546, 48], [88.438, 88.578, 48]], [[2.031, 2.328, 52], [2.656, 3.109, 42], [3.906, 4.203, 48], [6.25, 6.39, 46], [11.875, 12.015, 46], [12.812, 13.109, 53], [26.406, 26.547, 52], [29.062, 29.359, 56], [38.125, 38.422, 41], [38.906, 39.203, 47], [39.844, 40.453, 48], [46.875, 47.328, 54], [47.344, 47.953, 55], [60.0, 60.453, 54], [60.938, 61.234, 49], [61.25, 61.547, 44], [62.969, 63.109, 47], [63.906, 64.203, 52], [68.281, 68.578, 63], [70.156, 70.765, 56], [71.875, 72.015, 44], [72.656, 72.796, 45], [77.656, 78.109, 62], [78.125, 78.578, 60], [78.594, 79.046, 66], [83.438, 83.89, 57], [83.906, 84.359, 59], [84.375, 84.671, 60], [84.688, 84.828, 64], [85.156, 85.453, 54]]], [22, 11, 0, 5, 12, 13, 4, 16, 17, 15, 2, 10, 19, 20, 21, 7, 1, 6, 3, 8, 9, 14, 18, 23]];
+const measure=7.5,first=events.map(ev=>Array.from({length:12},(_,j)=>ev.find(([x])=>x>=j*measure&&x<(j+1)*measure)?.[0]??Infinity));
+const bits=first.map(row=>row.reduce((v,x,k)=>v+(Number(isFinite(x))<<k),0));
+const spans=bits.map(b=>{const out=[];for(let j=0;j<12;){if(!(b>>j&1)){j++;continue}let k=j+1;while(k<12&&(b>>k&1))k++;out.push([j+.06,k-.06]);j=k}return out});
+let music=new Audio("https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f3/dd/2d/f3dd2d4a-f763-c5a6-47ef-61724acf6c8f/mzaf_9028832457514108638.plus.aac.ep.m4a");
+let raw=false;
+function rawMode(v){raw=v;$('raw').classList.toggle('on',v);$('grid').classList.toggle('on',!v);draw()}
+function shown(i,j){return first[i][j]<=t*measure}
+const $=s=>document.getElementById(s),cv=$('art'),ctx=cv.getContext('2d'),R=Array.from({length:12},(_,i)=>i),all=bits.map((_,i)=>i),colors=['#64dfff','#ffc067'],mint='#82f5ca';
+const side=i=>+(i>=12),tone=i=>colors[side(i)],on=(i,j)=>bits[i]>>(j%12)&1,opp=i=>side(i)?R:R.map(j=>j+12),sum=a=>a.reduce((x,y)=>x+y,0);
+const targets=all.map(i=>sum(opp(i).map(j=>on(i,j)*on(j,i)))),seq=[8,3,4,7,10,6,1,9,11,5,0,2,22,14,13,16,20,15,17,12,19,23,21,18],nameOf=i=>String.fromCharCode(65+seq.indexOf(i));
+let mode=0,t=12,order=all.slice(),picked=-1,step=0,swapLog=[],frame=0,speed=1,playing=false;
+const xy=(a,b)=>[500+34*(b-a),145+34*(a+b)],point=(s,k,j)=>s?xy(j,k):xy(k,j);
+function line(a,b,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+function dot([x,y],r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function text(a,x,y,size,c){ctx.fillStyle=c;ctx.font='600 '+size+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a,x,y)}
+function box(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+const unit=34*Math.SQRT2;
+function keys(s){
+ ctx.save();ctx.translate(...point(s,s?-.5:11.5,-.5));ctx.rotate(s?Math.PI/4:-Math.PI/4);
+ const co=colors[s],w=unit*12;
+ box(-5,-94,w+10,94,7,'#24364b');box(0,-90,w,3,1,co);
+ for(let j of R){
+  let k=s?j:11-j,i=order[k+12*s],held=playing&&events[i].some(([x,y])=>x<=t*measure&&t*measure<y),x=j*unit;
+  box(x+1,-83,unit-2,80,3,mode?picked===k+12*s?'#fff':mode===2&&path.slice(0,step).includes(i)?mint:'#142c46':held?co:'#e6eff8');
+  if(mode){text(nameOf(i),x+unit/2,-55,21,picked===k+12*s||mode===2&&path.slice(0,step).includes(i)?'#071829':co);text(mode===2?'':targets[i],x+unit/2,-24,18,picked===k+12*s||mode===2&&path.slice(0,step).includes(i)?'#071829':'white')}
+  else text('C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')[pitch[i]%12]+(Math.floor(pitch[i]/12)-1),x+unit/2,-17,13,'#12263d');
+  if(mode)text(k+1,x+unit/2,-107,16,co)
+ }
+ if(!mode)for(let j of (s?[1,2,3,4,6,7,8,9,11]:[1,3,4,6,7,8,9,11])){box(j*unit-13,-84,26,51,3,'#040d19');box(j*unit-10,-81,20,42,3,'#22334b')}
+ ctx.restore();
+}
+function result(){
+ let hit=[],count=all.map(()=>0);
+ for(let k of R)for(let j of R)if(on(order[k],j)&&on(order[12+j],k)&&shown(order[k],j)&&shown(order[12+j],k)){hit.push(xy(k,j));count[k]++;count[j+12]++}
+ return {hit,count}
+}
+function draw(){
+ if(mode===3)return starDraw();
+ ctx.setTransform(2,0,0,2,0,0);let bg=ctx.createRadialGradient(500,505,50,500,505,670);bg.addColorStop(0,'#102b45');bg.addColorStop(1,'#060e1b');ctx.fillStyle=bg;ctx.fillRect(0,0,1000,1000);
+ for(let s of [0,1])if(mode||!solo||solo===s+1)for(let k of R)line(point(s,k,-.5),point(s,k,11.5),'#294059',1.5);
+ for(let a of R)for(let b of R)dot(xy(a,b),2.4,'#57738a');
+ for(let s of [0,1]){
+  if(!mode&&solo&&solo!==s+1)continue;
+  for(let k of R){
+   let i=order[s*12+k],lit=picked===s*12+k||mode===2&&i===path[step];
+   if(!mode&&raw){
+    for(const [x,y] of events[i]){
+     if(x>t*measure)break;
+     const end=point(s,k,Math.min(y/measure,t)-.5);
+     line(point(s,k,x/measure-.5),end,colors[s],6);if(playing&&y>t*measure)dot(end,5,'white')
+    }
+   }else for(const j of R){
+    if(!shown(i,j))continue;
+    let start=j+(j&&shown(i,j-1)?0:.06),end=j+1-(j<11&&shown(i,j+1)?0:.06);
+    let p=point(s,k,start-.5),q=point(s,k,end-.5);
+    ctx.shadowBlur=lit?25:8;ctx.shadowColor=colors[s];line(p,q,lit?'white':colors[s],lit?12:8);ctx.shadowBlur=0;
+   }
+  }
+  if(playing&&t<12)line(point(s,-.5,t-.5),point(s,11.5,t-.5),colors[s]+'8a',2);
+  keys(s)
+ }
+ let {hit}=result();
+ if(mode===2){hit=[];for(let i of R)for(let j of R)if(matches(all,i,j))hit.push(xy(i,j));if(step<24){let id=path[step];line(point(side(id),id%12,-.49),point(side(id),id%12,11.49),'#ed728b',5)}}
+ if(!mode&&(solo||raw))hit=[];
+ for(let p of hit){dot(p,8,'#0d2134');dot(p,5.6,'#fff9eb')}
+ if(mode||solo!==2)text('Ⅰ   高音区',103,107,21,colors[0]);if(mode||solo!==1)text('Ⅱ   低音区',897,107,21,colors[1]);
+ text(mode?'位置由上往下编号':'12 轨  ×  12 时段',147,885,21,'#eaf5ff');
+ text(mode?'红线为当前待解的位置':raw?'音符估计时值':solo?'单声部预览':'蓝、金实线相交亮星',147,923,16,'#9fbad2');
+ text(!mode&&raw?'逐音显示':hit.length+' 个交点',858,891,26,mint);text(mode?'目标星图':Math.floor(t*measure)+' 秒  /  90 秒',858,927,16,'#a8bfd6');
+ if(!mode){$('hit').textContent=raw?'—':hit.length;$('beat').textContent=Math.min(12,Math.floor(t)+1);$('slider').value=t}
+}
+function halt(){cancelAnimationFrame(frame);music.pause();playing=false}
+function play(){
+ if(playing){halt();$('play').textContent='继续演奏';draw();return}
+ if(t>=12)t=0;
+ if(Math.abs(music.currentTime-t*measure)>.04)music.currentTime=t*measure;music.playbackRate=speed;const audio=music;music.play().catch(e=>{if(audio===music&&e.name!=='AbortError'){halt();$('caption').textContent='预览暂不可用，请点「双琴重奏」播放转写版。';$('play').textContent='重试'}});playing=true;$('play').textContent='暂停';
+ function update(){if(!playing)return;t=music.ended?12:Math.min(12,music.currentTime/measure);if(t>=12){playing=false;$('play').textContent='重新演奏'}else frame=requestAnimationFrame(update);draw()}update()
+}
+function modeTo(m){
+ document.body.classList.remove('stars');halt();raw=false;mode=m;t=12;picked=-1;step=0;swapLog=[];order=(m?seq:all).slice();
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===m));
+ if(m===0){
+ $('content').innerHTML='<em>MAKSIM　/　THE PIANO PLAYER</em><h1>出埃及记 <small>Exodus</small></h1><div id="mix"><button onclick="choose(0)">原版预览</button><button onclick="choose(3)">双琴重奏</button><button onclick="choose(1)">蓝琴</button><button onclick="choose(2)">金琴</button></div><p id="caption"></p><div class="row"><button id="grid" class="on" onclick="rawMode(false)">成题线段</button><button id="raw" onclick="rawMode(true)">逐音查看</button></div><div class="stats"><div><small>当前音轨</small><b id="tracks">24</b></div><div><small>当前时段</small><b id="beat"></b></div><div><small>已亮交点</small><b id="hit"></b></div></div><div class="row"><button class="primary" id="play" onclick="play()">播放 90 秒</button><button onclick="seek(0)">清空</button><select aria-label="速度" onchange="speed=Number(this.value)"><option value="1">原速</option><option value=".5">慢速</option><option value="1.5">快速</option></select></div><input id="slider" type="range" min="0" max="12" value="12" step=".01" aria-label="进度" oninput="seek(+this.value)"><div class="row"><button onclick="starMode(false)">分列音轨</button><button onclick="starMode()">星图排序　→</button></div><details><summary>651 个音怎样变成 93 颗星？</summary><small>对 Apple Music 的 90 秒预览做音高估计，选取高、低音区各 12 个音高。每 7.5 秒一格，同音高在格内出现一次或多次都点亮这一格，相邻亮格相连。两色在同一格点相交才计星。逐音查看保留识别到的节奏和时值。琴键为选音示意，未分离真实乐器。</small></details>';
+ speed=1;choose(mixes.indexOf(music));
+ }else if(m===1){
+ $('content').innerHTML='<em>交点数挑战　/　12 + 12</em><h1>还原 24 条音轨</h1><p>字母下方是该轨原来的交点数。白点显示当前相交处。依次点同色的两个字母键，交换整条音轨。两边都可以换。</p><div class="row"><button class="primary" onclick="check()">核对答案</button><button onclick="undo()">撤销</button><button onclick="modeTo(1)">重置</button></div><p id="msg">请选择任意一条音轨。</p><button onclick="modeTo(2)">从题面开始看推理　→</button>'
+ }else explain();
+ draw()
+}
+function seek(v){halt();t=v;music.currentTime=v*measure;$('play').textContent=t>=12?'重新演奏':t?'继续演奏':'播放 90 秒';draw()}
+function swap(a,b){[order[a],order[b]]=[order[b],order[a]]}
+function undo(){if(swapLog.length)order=swapLog.pop();picked=-1;$('msg').textContent='已回到上一步。';draw()}
+function check(){let {count}=result(),bad=all.filter(k=>count[k]!==targets[order[k]]);$('msg').textContent=bad.length?'还有 '+bad.length+' 条音轨未达到目标。':'全部吻合！两架琴已还原。'}
+cv.onclick=e=>{
+ if(document.body.classList.contains('full')){full();return}
+ if(mode!==1)return;
+ let r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*1000/r.width-500,y=(e.clientY-r.top)*1000/r.height-145,a=(y-x)/68,b=(y+x)/68;
+ let k=b<-.5&&b>-2.6&&a>=-.5&&a<11.5?Math.round(a):a<-.5&&a>-2.6&&b>=-.5&&b<11.5?12+Math.round(b):-1;
+ if(k<0)return;
+ if(picked<0||side(k)!==side(picked)){picked=k;$('msg').textContent='已选 '+nameOf(order[k])+'，再选同色音轨。'}
+ else{if(picked!==k){swapLog.push(order.slice());swap(picked,k)}picked=-1;$('msg').textContent='继续调整，或核对答案。'}draw()
+}
+function explain(){
+ order=seq.slice();let fixed=path.slice(0,step);for(let i of fixed)swap(i,order.indexOf(i));
+ if(step===24){$('content').innerHTML='<em>24 / 24</em><h1>93 颗星全部吻合</h1><p>所有位置逐一确定。每条线段都与另一色相交，整张图只有这一种排法。</p><button onclick="move(-1)">上一步</button> <button onclick="modeTo(0)">返回演奏</button>';draw();return}
+ const i=path[step],s=side(i),star=j=>on(i,j)&&on(j,i);
+ const cols=opp(i).filter(star).map(j=>j%12+1);
+ let cards='',valid=[];
+ for(let k of order.slice(s*12,s*12+12)){
+ const used=fixed.includes(k),missing=opp(i).some(j=>star(j)&&!on(k,j)),extra=opp(i).some(j=>fixed.includes(j)&&on(j,i)&&on(k,j)&&!star(j));
+ let ok=!used&&!missing&&!extra;if(ok)valid.push(k);
+ cards+='<div class="'+(used?'off':ok?'ok':'')+'"><b>'+nameOf(k)+'</b><small>'+(used?'已用':missing?'缺星':extra?'多星':'可放')+'</small></div>'
+ }
+ $('content').innerHTML='<em>星图推理　/　'+(step+1)+' · 24</em><h1 style="color:'+tone(i)+'">'+(s?'金':'蓝')+'轨第 '+(i%12+1)+' 位</h1><p>沿这条斜线看目标星图，第 '+cols.join('、')+' 格有星，候选音轨必须覆盖全部这些格。</p><div class="grid">'+cards+'</div><small>已有星的位置不可留空。对面已经归位的轨道，也不能在空白处制造新星。</small><p>只有 '+valid.map(nameOf).join('、')+' 能放在此处。</p><div class="row"><button onclick="move(-1)" '+(!step?'disabled':'')+'>上一步</button><button class="primary" onclick="move(1)">归位并继续</button></div>';draw()
+}
+function move(dx){step=Math.min(24,Math.max(0,step+dx));explain()}
+function full(){document.body.classList.toggle('full');if(document.body.classList.contains('full')){document.documentElement.requestFullscreen?.().catch(()=>{});if(!mode&&!playing)play()}else if(document.fullscreenElement)document.exitFullscreen()}
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.body.classList.remove('full')};
+document.onkeydown=e=>{if(e.key==='Escape')document.body.classList.remove('full');if(e.code==='Space'&&!mode&&e.target===document.body){e.preventDefault();play()}if(mode===2&&e.key.startsWith('Arrow'))move(e.key==='ArrowRight'?1:-1)}
+$('save').onclick=()=>{let a=document.createElement('a');a.download='PianoLab.png';a.href=cv.toDataURL();a.click()};
+const mixes=[music,new Audio("part0.mp3"),new Audio("part1.mp3"),new Audio("piano.mp3")];
+let solo=0,view=0,stack=[],initial=[],drag=-1;
+function choose(n){
+ const resume=playing;halt();solo=n===3?0:n;music=mixes[n];
+ document.querySelectorAll('#mix button').forEach((el,i)=>el.classList.toggle('on',n===i));
+ $('tracks').textContent=solo?12:24;
+ $('caption').textContent=['Apple Music 原版预览 · 录音识别出题，每 7.5 秒合并一次同音。','高音区 · 12 个音高的钢琴转写。','低音区 · 12 个音高的钢琴转写。','根据录音估计的 651 个音重奏，非原版钢琴谱。'][n];
+ if(resume)play();else draw()
+}
+function matches(p,i,j){return on(p[i],j)&&on(p[j+12],i)}
+function starDraw(){
+ const ctx2=ctx;
+ ctx2.setTransform(2,0,0,2,0,0);ctx2.fillStyle='#050d1c';ctx2.fillRect(0,0,1000,1000);
+ const loc=(a,b)=>[500+40*(b-a),500+40*(a+b-11)];
+ if(view===1){
+  for(let s of [0,1])for(let k of R){
+   const pointAt=j=>s?loc(j,k):loc(k,j),i=order[k+s*12];
+   for(const [x,y] of spans[i])line(pointAt(x-.5),pointAt(y-.5),colors[s],8)
+  }
+ }
+ for(let i of R)for(let j of R){
+  if(!matches(view===1?order:all,i,j))continue;
+  const p=loc(i,j);ctx2.shadowColor='#84c9ff';ctx2.shadowBlur=24;dot(p,9,'#f2fbff');ctx2.shadowBlur=0;
+ }
+}
+function viewStars(v){
+ view=v;starDraw();
+ $('goal').classList.toggle('on',!v);$('mine').classList.toggle('on',!!v);
+ $('mapname').textContent=v?'当前排布  ·  双琴叠加':'目标星图  ·  只显示原始交点'
+}
+function tiles(s){
+ let html='<div class="railhead">'+(s?'右琴  ↙':'左琴  ↘')+'<small>第 1 至 12 时段 →</small></div>';
+ for(let k of R){
+  const slot=s*12+k,i=order[slot];
+  let svg='';
+  for(let j of R){
+   let x=8+j*16;
+   svg+='<circle cx="'+x+'" cy="9" r="1.4" fill="#58708b"/>';
+  }
+  for(const [x,y] of spans[i])svg+='<path d="M'+(x*16)+' 9H'+(y*16)+'" fill="none" stroke="currentColor" stroke-width="5"/>';
+  html+='<button draggable="true" data-k="'+slot+'" class="tile '+(slot===picked?'sel':'')+'" aria-label="第'+(k+1)+'位 '+nameOf(i)+'"><small>'+(k+1)+'</small><b>'+nameOf(i)+'</b><svg viewBox="0 0 192 18">'+svg+'</svg></button>';
+ }
+ return html
+}
+function renderTiles(){
+ $('leftbank').innerHTML=tiles(0);$('rightbank').innerHTML=tiles(1);$('back').disabled=!stack.length;
+ document.querySelectorAll('.tile').forEach(b=>{
+  const k=+b.dataset.k;
+  b.onclick=()=>{if(picked>=0&&side(k)===side(picked)){exchange(picked,k);return}picked=k;renderTiles();$('feedback').textContent='已选 '+nameOf(order[k])+'，再点同色音轨交换。'};
+  b.ondragstart=e=>{drag=k;e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='move'};
+  b.ondragover=e=>{if(drag>=0&&side(drag)===side(k))e.preventDefault()};
+  b.ondrop=e=>{e.preventDefault();if(drag>=0&&side(k)===side(drag))exchange(drag,k);drag=-1};
+  b.ondragend=()=>drag=-1
+ });starDraw()
+}
+function refresh(msg){picked=-1;renderTiles();$('feedback').textContent=msg}
+function exchange(a,b){
+ if(a!==b){stack.push(order.slice());swap(a,b)}
+ refresh(a===b?'已取消选择。':'已交换 '+nameOf(order[b])+' 和 '+nameOf(order[a])+'。')
+}
+function randomOrder(){
+ let out=[];
+ for(let s of [0,1]){
+  let v;do{v=R.map(k=>k+s*12);for(let j=11;j>0;j--){let k=Math.floor(Math.random()*(j+1));[v[k],v[j]]=[v[j],v[k]]}}while(v.some((i,k)=>i%12===k));
+  out.push(...v)
+ }
+ return out
+}
+function startStar(shuffle){
+ order=shuffle?randomOrder():all.slice();stack=[];initial=order.slice();
+ viewStars(0);refresh(shuffle?'两组均已打乱，按星图还原。':'原序陈列中，点「同时打乱」开始。')
+}
+function starCheck(){
+ let diff=0;for(let i of R)for(let j of R)diff+=matches(order,i,j)!==matches(all,i,j);
+ $('feedback').textContent=diff?'星点位置还未完全吻合，继续调整。':'全部正确！93 个交点的位置完全吻合。';if(!diff)viewStars(1)
+}
+function starMode(shuffle=true){
+ halt();mode=3;t=12;document.body.classList.add('stars');
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===1));
+ startStar(shuffle)
+}
+
+modeTo(0)
+if(location.hash==='#stars'||location.hash==='#sky'){starMode();if(location.hash==='#sky')document.body.classList.add('full')}
+</script></html>
