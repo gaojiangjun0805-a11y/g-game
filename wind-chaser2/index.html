@@ -263,7 +263,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 .trailOnly #liveCode{display:none}
 #route{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 #route button{padding:7px 0;background:#081625;border:1px solid var(--line2);border-radius:7px;color:var(--cap);font:12px var(--mono)}
-#route button.past{color:var(--cyan);background:#102c3c}
+#route button.past{color:#c2cbd4;background:#33404e;border-color:#495969}
+#route button.past::before{content:"✓ ";color:#cbd5de}
+.pace{display:grid;grid-template-columns:auto minmax(60px,1fr) 58px;gap:9px 12px;align-items:center;padding:11px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:12px}
+.pace input{width:100%;margin:0;accent-color:var(--cyan);cursor:pointer}
+.pace output{color:var(--cyan);text-align:right;font:600 13px var(--mono)}
+.legend{display:flex;gap:12px;margin-left:auto;font-size:11px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--swatch)}
 #route button.now,#route button:hover,.fbtn.cur{color:var(--gold);border-color:var(--gold);background:#302719}
 #carryMeta{line-height:1.75}
 #logBox{height:clamp(120px,27vh,360px)}
@@ -315,6 +321,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
           <div class="secH"><span class="d"></span><b>选择出发端</b><span id="startStatus"></span></div>
           <div id="startArea"></div>
         </div>
+        <div class="sec">
+          <div class="secH"><span class="d"></span><b>演示节奏</b></div>
+          <div class="pace">
+            <label for="speed">翻折速度</label><input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"><output id="speedOut" for="speed"></output>
+            <label for="pauseTime">合成后停留</label><input type="range" id="pauseTime" min="0" max="5" step="0.25" value="1.5"><output id="pauseOut" for="pauseTime"></output>
+          </div>
+        </div>
         <div class="sec" id="walkSec" style="display:none">
           <div class="secH"><span class="d"></span><b>当前状态</b></div>
           <div class="carryBox">
@@ -323,7 +336,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
           </div>
           <div class="progWrap" id="progWrap"></div>
         </div>
-        <div class="sec"><div class="secH"><span class="d"></span><b>翻折路线</b></div><div id="route"></div></div>
+        <div class="sec"><div class="secH"><span class="d"></span><b>翻折路线</b><div class="legend"><span style="--swatch:#95a2b1">已走</span><span style="--swatch:var(--gold)">当前</span><span style="--swatch:#3c9dce">未走</span></div></div><div id="route"></div></div>
         <div class="sec">
           <div class="secH"><span class="d"></span><b>合成记录</b><span class="grow"></span>
             <button class="btn" id="btnCopyLog" style="padding:3px 9px;font-size:11px">复制日志</button>
@@ -352,13 +365,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
     <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。每题固定两个端点，可从任一端出发，另一端必须最后到达。正走和倒走共用同一条线路。</p>
     <p>正向按面码依次合并，反向沿同一路线逐步还原正向的携带码。</p>
     <h3>二、通行校验与合并演算</h3>
-    <p>只有与折片当前所在面共边的相邻面才能翻过去；通行前提是「<b>字母相同 或 数字相同</b>」。每走一步，折片落在面的代码与当前「携带码」做一次合并演算，结果成为新的携带码，用于下一步判定：</p>
+    <p>每次只能翻到<b>共边且未走过</b>的三角面。用当前金色携带码与目标面码比较，<b>字母或数字至少有一项相同</b>才可通行。合成后，用新携带码判断下一步。</p>
     <table>
       <tr><th>情况</th><th>合并演算</th><th>示例</th></tr>
-      <tr><td>字母相同、数字不同</td><td>字母保留，数字相加取个位</td><td class="mono">B1 ⊕ B6 = B7</td></tr>
-      <tr><td>数字相同、字母不同</td><td>数字保留；字母沿 <b>A→B→C→D→E→A</b> 循环相加（A=1、B=2、C=3、D=4、E=5≡0），求和取模 5</td><td class="mono">D3 ⊕ A3 = E3（4+1=5≡0）<br>E3 ⊕ C3 = C3（0+3=3）</td></tr>
+      <tr><td>字母相同、数字不同</td><td>字母保留，数字相加取个位</td><td class="mono">A1 ⊕ A2 = A3</td></tr>
+      <tr><td>数字相同、字母不同</td><td><span id="letterRule">数字保留，字母沿 <b>A→B→C→D→E→A</b> 循环相加（A=1、B=2、C=3、D=4、E=5≡0），求和取模 5</span></td><td class="mono" id="letterExample">A1 ⊕ B1 = C1（1+2=3）</td></tr>
       <tr><td>字母数字完全一致</td><td>结果不变</td><td class="mono">C6 ⊕ C6 = C6</td></tr>
-      <tr><td>字母、数字全都不一样</td><td>不能翻折到该面</td><td class="mono">B1 ✗ D6</td></tr>
+      <tr><td>字母、数字全都不一样</td><td>不能翻折到该面</td><td class="mono">A1 ✗ B2</td></tr>
     </table>
     <div class="closeRow"><button class="btn primary" data-close="rulesModal">知道了</button></div>
   </div>
@@ -1046,16 +1059,16 @@ function frameTrailCount(q) {
   return c;
 }
 function refreshIcoStyle() {
-  refreshCodeLabels();
   for (let i = 0; i < 20; i++) {
     const m = faceMats[i];
-    const col = S.ends.includes(i) ? 0xffbc4d : 0x2f7fa6;
-    const op = S.ends.includes(i) ? 0.4 : 0.09;
-    m.color.setHex(col); m.opacity = op;
+    const order = S.path.indexOf(i);
+    const past = order < S.step, current = order === S.step;
+    m.color.setHex(past ? 0x9099a5 : current ? 0xffbc4d : 0x247eb1);
+    m.opacity = past ? 0.55 : current ? 0.48 : 0.15;
     const sp = labelSprites[i];
-    sp.material.opacity = 1;
-    const k = 1;
-    sp.scale.set(0.46 * k, 0.259 * k, 1);
+    sp.material.opacity = past ? 0.54 : 1;
+    sp.material.color.setHex(past ? 0xc3ced9 : 0xffffff);
+    sp.scale.set(0.46, 0.259, 1);
   }
 }
 function updateScenePerFrame(dt) {
@@ -1103,7 +1116,7 @@ function prepareDemo(reverse) {
   if (reverse) { S.path.reverse(); S.codes.reverse(); }
   S.startFace = S.path[0];
   S.traj = TRAJ.computeTrajectory(S.path);
-  S.viewK = 0; S.step = -1; S.replay = { playing: false, hold: 0 };
+  S.viewK = 0; S.step = -1; S.replay = { playing: false, restElapsed: null };
   setFlapFace(S.startFace); flapGroup.visible = true;
   $('targetTxt').textContent = faceName(S.startFace) + ' → ' + faceName(S.path[19]);
   $('startArea').innerHTML = '<div class="startGrid">' + S.ends.map((f,i) =>
@@ -1111,17 +1124,18 @@ function prepareDemo(reverse) {
   $('startArea').querySelectorAll('button').forEach((b,i) => b.onclick = () => { if (!!i !== S.reverse) prepareDemo(!!i); });
   $('route').innerHTML = S.path.map(f => `<button>${faceName(f)}</button>`).join('');
   $('route').querySelectorAll('button').forEach((b,i) => b.onclick = () => seek(i));
-  buildViewCache(); refreshIcoStyle(); updateReplayUI();
+  buildViewCache(); refreshCodeLabels(); updateReplayUI();
 }
 function seek(k) {
   S.replay.playing = false;
-  S.replay.hold = 0;
+  S.replay.restElapsed = null;
   S.viewK = clamp(k, 0, 19);
   updateReplayUI();
 }
 function toggleDemo() {
-  if (S.viewK >= 19) { S.viewK = 0; S.replay.hold = 0; }
+  if (S.viewK >= 19) { S.viewK = 0; S.replay.restElapsed = null; }
   S.replay.playing = !S.replay.playing;
+  prevNow = performance.now();
   updateReplayUI();
 }
 function equation(i) {
@@ -1135,6 +1149,7 @@ function updateStep() {
   const k = Math.floor(S.viewK);
   if (S.step === k) return;
   S.step = k;
+  refreshIcoStyle();
   $('carryTxt').textContent = $('carryBig').textContent = $('liveCode').textContent = S.codes[k];
   $('progTxt').textContent = (k+1) + '/20';
   $('carryMeta').innerHTML = faceName(S.path[k]) + ' · 第 ' + (k+1) + ' 面<br>' + equation(k);
@@ -1356,7 +1371,26 @@ function pickFaceAt(e) {
   const hits = raycaster.intersectObjects(faceMeshes.concat(labelSprites.filter(sp => sp.visible)), false);
   return hits.length ? hits[0].object.userData.face : -1;
 }
+const pace = { speed: 1, pause: 1.5 };
+function bindPace() {
+  const speed = $('speed'), pause = $('pauseTime');
+  try {
+    const saved = JSON.parse(localStorage.getItem('windChaser.pace'));
+    if (Number.isFinite(saved?.speed)) speed.value = saved.speed;
+    if (Number.isFinite(saved?.pause)) pause.value = saved.pause;
+  } catch {}
+  function sync() {
+    pace.speed = +speed.value;
+    pace.pause = +pause.value;
+    $('speedOut').textContent = pace.speed + '×';
+    $('pauseOut').textContent = pace.pause + ' 秒';
+    try { localStorage.setItem('windChaser.pace', JSON.stringify(pace)); } catch {}
+  }
+  speed.oninput = pause.oninput = sync;
+  sync();
+}
 function bindEvents() {
+  bindPace();
   $('btnFrame').onclick = () => setTrailOnly(!frameView);
   glCanvas.addEventListener('pointerdown', e => {
     if (cameraMove) { cameraMove = null; selectView(null); }
@@ -1388,7 +1422,11 @@ function bindEvents() {
   glCanvas.addEventListener('pointerleave', () => { if (hoverFace !== -1) { hoverFace = -1; refreshIcoStyle(); } });
   glCanvas.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist * Math.exp(e.deltaY * 0.0011), 3.3, 12.5); updateCamera3(); }, { passive: false });
 
-  $('btnRules').onclick = () => { $('rulesRid').textContent = CFG.rulesetId; openModal('rulesModal'); };
+  $('btnRules').onclick = () => {
+    const zero = RULES.getMode() === 'zero';
+    $('letterRule').textContent = '数字保留，字母数值相加后取模 5。' + (zero ? '自定义零基模式：A=0、B=1、C=2、D=3、E=4' : 'A=1、B=2、C=3、D=4、E=5（余数 0 对应 E）');
+    $('letterExample').textContent = zero ? 'A1 ⊕ B1 = B1（0+1=1）' : 'A1 ⊕ B1 = C1（1+2=3）';
+    $('rulesRid').textContent = CFG.rulesetId; openModal('rulesModal'); };
   $('btnDemo').onclick = toggleDemo;
   $('btnCfg').onclick = () => {
     $('cfgText').value = JSON.stringify({ seed: CFG.seed, letterMode: CFG.letterMode, codes: CFG.codes }, null, 2);
@@ -1431,15 +1469,17 @@ function tick(now) {
     updateCamera3();
     if (t === 1) cameraMove = null;
   }
-  const dt = Math.min(0.05, (now - prevNow) / 1000); prevNow = now;
+  const dt = clamp((now - prevNow) / 1000, 0, 0.25); prevNow = now;
   if (S.replay.playing && S.traj) {
     const n = S.traj.segs.length;
     // 每次落面后短暂停留，让合成结果可读。始终逐面推进。
-    if (S.replay.hold > 0) S.replay.hold -= dt;
-    else {
+    if (S.replay.restElapsed !== null && S.replay.restElapsed < pace.pause) {
+      S.replay.restElapsed += dt;
+    } else {
+      S.replay.restElapsed = null;
       const next = Math.floor(S.viewK) + 1;
-      S.viewK = Math.min(next, S.viewK + dt * 1000 / CFG.foldMs);
-      if (S.viewK === next) S.replay.hold = CFG.foldMs * 0.00032;
+      S.viewK = Math.min(next, S.viewK + dt * 1000 * pace.speed / CFG.foldMs);
+      if (S.viewK === next) S.replay.restElapsed = 0;
     }
     if (S.viewK >= n) { S.viewK = n; S.replay.playing = false; }
     updateReplayUI();
