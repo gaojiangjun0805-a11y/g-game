@@ -275,7 +275,12 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 #exSel option{background:#0c1b2c;color:#c9d6e0}
 
 #liveCode{position:absolute;left:0;top:0;pointer-events:none;color:#241704;background:#ffd37a;border:1px solid #ffebbb;box-shadow:0 2px 12px #0009,0 0 14px #ffbf4255;border-radius:8px;padding:3px 7px;font:800 19px var(--mono);will-change:transform}
-.trailOnly #liveCode{display:none}
+.trailOnly #liveCode,#cameraTags{display:none}
+.trailOnly #gl,.trailOnly #cameraTags{display:block;position:absolute;inset:0 auto auto 0;width:calc(100% - clamp(184px,22cqw,228px) - 12px);height:calc(100% - 60px)}
+#cameraTags{pointer-events:none}
+@container (max-width:800px) or (max-height:540px){
+  .trailOnly #gl,.trailOnly #cameraTags{top:48px;width:100%;height:calc(100% - 184px)}
+}
 #route{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 #route button{padding:7px 0;background:#081625;border:1px solid var(--line2);border-radius:7px;color:var(--cap);font:12px var(--mono)}
 #route button.past{color:#c2cbd4;background:#33404e;border-color:#495969}
@@ -314,6 +319,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   <main>
     <section id="stage">
       <canvas id="gl"></canvas>
+      <canvas id="cameraTags" aria-hidden="true"></canvas>
       <div class="stageBadge">
         <div class="pillBadge"><span class="k">题号</span><b id="seedTxt">—</b><span class="k">·</span><span class="k">线路</span><b id="targetTxt"></b></div>
         <div class="pillBadge" id="stageHintBadge"><span id="stageHint">拖动旋转视角 · 滚轮缩放 · 点击三角面选择起点</span></div>
@@ -371,7 +377,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 <div class="modalMask" id="rulesModal">
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
-    <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏框架，尚未开始演示时可直接预览完整线路。</p>
+    <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
     <h3>一、载体与编码</h3>
     <ul>
       <li>载体：标准正二十面体，20 个全等正三角形面、12 顶点、30 条棱；每个面有唯一编号 <code>F00–F19</code>，每个面与 3 个面共边相邻。</li>
@@ -843,7 +849,8 @@ let renderer, scene, camera3, world, icoObj, ground;
 let faceMats = [], faceMeshes = [], labelSprites = [], edgeLine;
 let flapGroup, flapMesh, flapEdge, markerGroup;
 let trailGeo, trailAttr, trailLine, trailDots, trailPos, trailMax = 400;
-let camNodeMeshes = [], camLabels = [], targetLineObj, CAGE_CORNERS = [];
+const CAGE_RADIUS = 2.9;
+let cageEdges, camNodeMeshes = [], camLabels = [], targetLineObj, CAGE_CORNERS = [];
 let camTheta = 0.72, camPhi = 1.10, camDist = 6.4;
 let frameView = null;
 let hoverFace = -1;
@@ -986,11 +993,11 @@ function initThree() {
   trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xa8ecff, transparent: true, opacity: 0.95 }));
   trailDots = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xeafcff, size: 0.055, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   trailLine.frustumCulled = false; trailDots.frustumCulled = false;
-  // 轨迹独立于框架，隐藏 world 时仍可旋转查看和回放。
+  // 轨迹和外层机位独立于二十面体。
   scene.add(trailLine, trailDots);
 
   /* 8 视角龙门架：套在二十面体之外的正方体，8 个顶角 = 8 个观测方向 */
-  const R_CAGE = 2.9;
+  const R_CAGE = CAGE_RADIUS;
   const cam = TRAJ.CAMERAS;
   CAGE_CORNERS = cam.map(c => { const l = Math.hypot(c.d[0], c.d[1], c.d[2]); return [TRAJ.O[0] + c.d[0] / l * R_CAGE, TRAJ.O[1] + c.d[1] / l * R_CAGE, TRAJ.O[2] + c.d[2] / l * R_CAGE]; });
   const cpos = [];
@@ -999,7 +1006,8 @@ function initThree() {
     if (diff === 1) { cpos.push(CAGE_CORNERS[i][0], CAGE_CORNERS[i][1], CAGE_CORNERS[i][2], CAGE_CORNERS[j][0], CAGE_CORNERS[j][1], CAGE_CORNERS[j][2]); }
   }
   const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
-  world.add(new THREE.LineSegments(cgeo, new THREE.LineBasicMaterial({ color: 0x3a86b0, transparent: true, opacity: 0.30 })));
+  cageEdges = new THREE.LineSegments(cgeo, new THREE.LineBasicMaterial({ color: 0x3a86b0, transparent: true, opacity: 0.30, depthWrite: false }));
+  world.add(cageEdges);
   for (let i = 0; i < 8; i++) {
     const p = CAGE_CORNERS[i];
     const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0x59c8ee, transparent: true, opacity: 0.9 }));
@@ -1013,7 +1021,7 @@ function initThree() {
   targetLineObj = new THREE.Line(tlGeo, new THREE.LineBasicMaterial({ color: 0xffc56e, transparent: true, opacity: 0.9 })); world.add(targetLineObj);
   targetLineObj.frustumCulled = false;
 
-  resizeGL(); updateCamera3();
+  resizeGL();
 }
 
 function resizeGL() {
@@ -1021,9 +1029,16 @@ function resizeGL() {
   const w = glCanvas.clientWidth || 1, h = glCanvas.clientHeight || 1;
   renderer.setSize(w, h, false);
   camera3.aspect = w / h; camera3.updateProjectionMatrix();
+  if (frameView) {
+    const overlay = $('cameraTags'), scale = renderer.getPixelRatio();
+    overlay.width = Math.round(w * scale); overlay.height = Math.round(h * scale);
+    overlay.getContext('2d').setTransform(scale,0,0,scale,0,0);
+  }
+  updateCamera3();
 }
-let cameraMove = null;
+let cameraMove = null, activeCamera = null;
 function selectView(ci) {
+  activeCamera = ci;
   document.querySelectorAll('#views .vw').forEach(el => {
     const active = +el.dataset.cam === ci;
     el.classList.toggle('active', active);
@@ -1037,16 +1052,62 @@ function moveToView(ci) {
     turn: Math.atan2(Math.sin(delta), Math.cos(delta)), tilt: Math.acos(y / Math.hypot(x,y,z)) - camPhi };
   selectView(ci);
 }
+// 与相机同步投影顶点。沿体对角线观察时，近、远机位投影重合，分开标注。
+function drawCameraTags() {
+  const ctx = $('cameraTags').getContext('2d');
+  const w = glCanvas.clientWidth, h = glCanvas.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  const points = camNodeMeshes.map(node => {
+    const p = node.position.clone().project(camera3);
+    return { x:(1+p.x)*w/2, y:(1-p.y)*h/2, z:p.z };
+  });
+  const placed = [];
+  ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  points.forEach(({x,y,z},i) => {
+    if (x<0 || x>w || y<0 || y>h) return;
+    const radius = Math.hypot(x-w/2,y-h/2);
+    const near = points.some(p => p.z>z && Math.hypot(x-p.x,y-p.y)<42);
+    const angle = radius < 6 ? (near ? -0.2 : Math.PI-0.2) : Math.atan2(y-h/2,x-w/2);
+    const distance = Math.max(24, Math.min(w,h)*0.16 + 10 - radius);
+    let u,v;
+    for (const offset of [0,0.8,-0.8,1.55,-1.55,2.4,-2.4,Math.PI]) {
+      u=clamp(x+Math.cos(angle+offset)*distance,17,w-17);
+      v=clamp(y+Math.sin(angle+offset)*distance,12,h-12);
+      if (!placed.some(p=>Math.abs(p.u-u)<33 && Math.abs(p.v-v)<23) &&
+          !points.some(p=>Math.abs(p.x-u)<18 && Math.abs(p.y-v)<12)) break;
+    }
+    placed.push({u,v});
+    const active = activeCamera === i;
+    const color = active ? '#ffd17a' : '#82e5ff';
+    ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(u,v); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle='#061726'; ctx.beginPath(); ctx.roundRect(u-14,v-9,28,18,5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=color; ctx.fillText(TRAJ.CAMERAS[i].id,u,v+0.5);
+  });
+}
 function updateCamera3() {
   const t = VIEW_TARGET;
-  camera3.position.set(t.x + camDist * Math.sin(camPhi) * Math.sin(camTheta), t.y + camDist * Math.cos(camPhi), t.z + camDist * Math.sin(camPhi) * Math.cos(camTheta));
+  // 外框的包围球完整入镜，给屏幕边缘的编号留出空间。
+  let distance = camDist;
+  if (frameView) {
+    const size = Math.min(glCanvas.clientWidth,glCanvas.clientHeight);
+    const margin = Math.min(38,size*0.15);
+    const halfAngle = Math.atan(Math.tan(camera3.fov*Math.PI/360) * Math.max(1,size-2*margin)/Math.max(1,glCanvas.clientHeight));
+    distance = CAGE_RADIUS / Math.sin(halfAngle) * (camDist/6.4);
+  }
+  camera3.position.set(t.x + distance * Math.sin(camPhi) * Math.sin(camTheta), t.y + distance * Math.cos(camPhi), t.z + distance * Math.sin(camPhi) * Math.cos(camTheta));
   camera3.lookAt(t);
-  ground.visible = camPhi < Math.PI / 2;
+  ground.visible = !frameView && camPhi < Math.PI / 2;
   const eye = camera3.position.clone().sub(t).normalize();
   camLabels.forEach((label,i) => {
     const visible = Math.abs(eye.dot(label.position.clone().sub(t).normalize())) < 0.97;
-    label.visible = camNodeMeshes[i].visible = visible;
+    label.visible = !frameView && visible;
+    camNodeMeshes[i].visible = !!frameView || visible;
   });
+  if (frameView) {
+    camera3.updateMatrixWorld();
+    drawCameraTags();
+  }
 }
 /* 把起点面 f 的世界坐标三点写入折片几何，标记点放到面心 */
 function setFlapFace(f) {
@@ -1176,13 +1237,13 @@ function updateStep() {
   renderLog();
 }
 function updateStageHint() {
-  $('stageHint').textContent = frameView && S.phase === 'ready' ? '完整轨迹预览 · 拖动旋转 · 滚轮缩放' : (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
+  $('stageHint').textContent = frameView ? '轨迹与八个机位 · 拖动旋转 · 滚轮缩放' : (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
 }
 function setTrailOnly(on) {
   if (on === !!frameView) return;
   if (on) {
     frameView = { theta: camTheta, phi: camPhi, distance: camDist };
-
+    camDist = 6.4;
   } else {
     cameraMove = null; selectView(null);
     camTheta = frameView.theta;
@@ -1190,11 +1251,14 @@ function setTrailOnly(on) {
     camDist = frameView.distance;
     frameView = null;
   }
-  world.visible = !on;
+  icoObj.visible = flapGroup.visible = !on;
+  cageEdges.material.opacity = on ? 0.84 : 0.30;
+  cageEdges.material.color.setHex(on ? 0x58b9dd : 0x3a86b0);
+  trailDots.material.size = on ? 0.075 : 0.055;
   $('stage').classList.toggle('trailOnly', on);
-  $('btnFrame').textContent = on ? '显示框架' : '只看轨迹';
+  $('btnFrame').textContent = on ? '显示正二十面体' : '只看轨迹';
   $('btnFrame').setAttribute('aria-pressed', String(on));
-  updateCamera3();
+  resizeGL();
   updateReplayUI();
   updateStageHint();
 }
