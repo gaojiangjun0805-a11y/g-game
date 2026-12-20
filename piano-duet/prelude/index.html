@@ -11,8 +11,15 @@ header strong{white-space:nowrap}nav button{padding:8px 10px}
 #feedback{min-width:250px;font-size:15px;text-align:center;color:var(--m)}.stars #stage{display:flex;flex-direction:column;align-items:center}.stars #stage canvas{width:min(100%,59vh);border-radius:18px}.stars #mapname{display:block}#mapname{text-align:center;font-size:14px;color:#aac7df}.stars.full .bank,.stars.full #tools,.stars.full #maprow,.stars.full #mapname{display:none}.stars.full #stage canvas{width:min(100vw,100vh);border-radius:0}.stars.full article{display:block}
 @media(max-width:960px){.stars article{grid-template-columns:1fr 1fr;gap:12px}.stars #stage{grid-column:1/3;grid-row:1}.stars #stage canvas{width:min(100%,42vh)}.railhead small{display:none}.tile{padding:0 3px;gap:3px;height:34px}.tile b,.tile small{font-size:12px;width:14px}.stars #maprow{font-size:13px;justify-content:center}.stars #tools{position:sticky;bottom:0;background:#060e1bf5;z-index:2;gap:5px}.stars #tools button{padding:6px 8px;font-size:13px}.stars #tools #feedback{width:100%}nav{justify-content:center;gap:2px}nav button{font-size:13px;padding:6px}}
 details{margin-top:15px;color:#bbd0e6;font-size:14px}summary{cursor:pointer}#mix button{font-size:14px}aside p{font-size:15px}#mix .on{color:var(--m)}.stats{margin:12px 0;padding:10px 0}.foot{margin-top:14px}nav a{text-decoration:none;padding:6px}h1 small{font-size:18px}
+
+.brand{display:flex;align-items:center;gap:14px;max-width:100%;flex-wrap:wrap}
+.brand label{font-size:14px;color:#91dedc;margin-right:-6px}
+#song{min-width:0;max-width:100%;font-size:15px;color:#ecfaff;padding:9px 12px;border-color:#44758b;background:#132e43;color-scheme:dark}
+#song:hover,#song:focus{border-color:var(--m)}
+@media(max-width:1100px){header,nav,.brand{justify-content:center}}
+@media(max-width:560px){.brand{width:100%;gap:7px}.brand strong{width:100%;text-align:center;font-size:19px}.brand label{margin:0}#song{font-size:14px;max-width:calc(100% - 40px);padding:7px 4px}nav{gap:3px}nav button{padding:6px 5px;font-size:14px}}
 </style>
-<main><header><div><strong>琴弦迷阵</strong>　<small>高难 · 52 星　/　12 × 12</small></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><a href="../exodus/">出埃及记</a><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>同色两行点选或拖动交换。轨道上方的亮点表示该处有音，双方都有音才亮星。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button id="guide" onclick="guide=!guide;this.classList.toggle('on',guide);starDraw()">位置参考线</button><button onclick="guide=false;$('guide').classList.remove('on');viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/prelude-in-g-minor-op-23-no-5/1452233586?i=1452233918" target="_blank" rel="noopener">Ashkenazy · Apple Music ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
+<main><header><div class="brand"><strong>琴弦迷阵</strong><label for="song">选曲</label><select id="song" autocomplete="off"><option value="prelude" selected>G 小调前奏曲 · 阿什肯纳齐 · 52 星</option><option value="exodus">出埃及记 · Xi Tian · 17 星</option><option value="river">星河回响 · 双钢琴 · 77 星</option></select></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>同色两行点选或拖动交换。轨道上方的亮点表示该处有音，双方都有音才亮星。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button id="guide" onclick="guide=!guide;this.classList.toggle('on',guide);starDraw()">位置参考线</button><button onclick="guide=false;$('guide').classList.remove('on');viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/prelude-in-g-minor-op-23-no-5/1452233586?i=1452233918" target="_blank" rel="noopener">Ashkenazy · Apple Music ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
 <dialog id="midi" style="background:#0c1d30;color:white;border:1px solid #345471;border-radius:18px;width:min(96vw,1050px);padding:20px">
 <div class="row"><strong>MIDI 按键实测</strong><button style="margin-left:auto" onclick="document.getElementById('midi').close()">关闭</button></div>
 <p>按下开始画线，松开立即结束。同音重复按下会分段，延音踏板不延长线段。实测图按音高逐行显示，顶端为高音。仅读取本地数据，不改变独奏题面。</p>
@@ -311,4 +318,19 @@ $('midfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopKeys(
 
 modeTo(0)
 if(location.hash==='#stars'||location.hash==='#sky'){starMode();if(location.hash==='#sky')document.body.classList.add('full')}
+
+const songMenu=$('song'),currentSong='prelude';
+const songBase=new URL(currentSong==='river'?'./':'../',location.href);
+addEventListener('pageshow',()=>{songMenu.value=currentSong});
+songMenu.onchange=()=>{
+ const dest=songMenu.value;
+ if(dest===currentSong)return;
+ const url=new URL(dest==='river'?'./':dest+'/',songBase);
+ url.search='?v=select1';
+ url.hash=mode===3?'stars':mode===2?'solve':mode===1?'stars':'';
+ if(playing){halt();$('play').textContent='继续演奏';draw()}
+ songMenu.value=currentSong;
+ location.assign(url.href);
+};
+if(location.hash==='#solve')modeTo(2);
 </script></html>
