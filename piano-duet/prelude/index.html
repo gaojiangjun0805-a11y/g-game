@@ -1,0 +1,314 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>琴弦迷阵 · 52 星 · G 小调前奏曲 钢琴独奏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060e1b;color:#f0f6ff;font:16px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;--a:#71e5ff;--b:#ffc269;--m:#7ee9c6}main{max-width:1650px;margin:auto;padding:0 3vw}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;min-height:80px;border-bottom:1px solid #223449;padding:10px 0}strong{font-size:22px;letter-spacing:3px}small,label{color:#a4bbd4}button,select{font:inherit;cursor:pointer;border-radius:9px;padding:10px 16px;background:#1a2e46;color:#eaf5ff;border:1px solid #30465e}button:hover,button.on{border-color:#84e6dc;color:var(--m)}button.primary{color:#041d24;background:var(--m);font-weight:bold}button:disabled{opacity:.36;cursor:default}nav button{font-size:15px;background:transparent;border-color:transparent}article{display:grid;grid-template-columns:minmax(0,1fr) min(36vw,480px);gap:2vw;align-items:center;min-height:calc(100vh - 84px)}canvas{display:block;width:100%;max-height:calc(100vh - 96px);aspect-ratio:1;object-fit:contain;margin:auto}aside{border:1px solid #24374e;border-radius:22px;background:#0d1a2c;padding:clamp(18px,2vw,34px);margin:15px 0}h1{font-size:clamp(24px,2.2vw,36px);margin:8px 0 14px}p{color:#bdd0e4;margin:10px 0 20px}em{font-style:normal;color:var(--m);font-weight:650;letter-spacing:2px;font-size:14px}.stats{display:flex;justify-content:space-between;padding:20px 0;margin:20px 0;border-block:1px solid #24374e}.stats b{font-size:32px;display:block;font-variant-numeric:tabular-nums}input{accent-color:var(--m);width:100%;margin:19px 0}.foot{margin-top:22px;display:flex;gap:16px;flex-wrap:wrap}a{color:#a3c4e4;cursor:pointer;text-decoration:underline;font-size:14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}.grid div{background:#14263c;text-align:center;padding:5px;border-radius:7px}.grid b{display:block}.grid .ok{background:#17534c;color:#abffe6}.grid .off{opacity:.45}#msg{color:var(--m);min-height:26px}#stage{min-width:0;display:flex;justify-content:center}#stage canvas{width:min(100%,calc(100vh - 96px));height:auto;flex:none}body.full header,body.full aside{display:none}body.full article{display:block}body.full #stage canvas{width:min(100vw,100vh);max-height:100vh}body.full main{padding:0}
+@media(max-width:850px){article{display:block}#stage canvas{width:100%;max-height:none}aside{margin:5px 0}nav button{padding:7px}header{justify-content:center}body.full #stage{min-height:100vh;align-items:center}}
+#mix{display:flex;gap:5px;margin-bottom:12px}#mix button{padding:9px 2px;flex:1;font-size:15px}#mix .on{background:#214054}#mix button:nth-child(2).on{color:var(--a);border-color:var(--a)}#mix button:last-child.on{color:var(--b);border-color:var(--b)}
+header strong{white-space:nowrap}nav button{padding:8px 10px}
+.bank,#tools,#maprow{display:none}.stars aside{display:none}.stars article{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:1.5vw;align-content:center;min-height:0}.stars .bank{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--a)}#rightbank{color:var(--b)}
+.railhead{display:flex;align-items:center;justify-content:space-between;font-weight:bold;margin-bottom:6px}.railhead small{font-weight:400;font-size:12px}
+.tile{background:#102239;padding:0 9px;height:clamp(31px,4.8vh,58px);border-radius:6px;display:flex;align-items:center;gap:7px;color:inherit;cursor:grab;width:100%;border-color:#1d3853;touch-action:manipulation}.tile:hover,.tile.sel{color:inherit;border-color:currentColor;background:#223d55}.tile.sel{box-shadow:0 0 0 2px currentColor}.tile small{width:19px;font-size:12px}.tile b{width:19px}.tile svg{flex:1;min-width:0;pointer-events:none}
+.stars #tools,.stars #maprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:13px auto}.stars #maprow{justify-content:space-between}.stars #tools{padding:12px 0;border-top:1px solid #20354e}.stars #tools button,.stars #maprow button{padding:7px 12px;font-size:15px}
+#feedback{min-width:250px;font-size:15px;text-align:center;color:var(--m)}.stars #stage{display:flex;flex-direction:column;align-items:center}.stars #stage canvas{width:min(100%,59vh);border-radius:18px}.stars #mapname{display:block}#mapname{text-align:center;font-size:14px;color:#aac7df}.stars.full .bank,.stars.full #tools,.stars.full #maprow,.stars.full #mapname{display:none}.stars.full #stage canvas{width:min(100vw,100vh);border-radius:0}.stars.full article{display:block}
+@media(max-width:960px){.stars article{grid-template-columns:1fr 1fr;gap:12px}.stars #stage{grid-column:1/3;grid-row:1}.stars #stage canvas{width:min(100%,42vh)}.railhead small{display:none}.tile{padding:0 3px;gap:3px;height:34px}.tile b,.tile small{font-size:12px;width:14px}.stars #maprow{font-size:13px;justify-content:center}.stars #tools{position:sticky;bottom:0;background:#060e1bf5;z-index:2;gap:5px}.stars #tools button{padding:6px 8px;font-size:13px}.stars #tools #feedback{width:100%}nav{justify-content:center;gap:2px}nav button{font-size:13px;padding:6px}}
+details{margin-top:15px;color:#bbd0e6;font-size:14px}summary{cursor:pointer}#mix button{font-size:14px}aside p{font-size:15px}#mix .on{color:var(--m)}.stats{margin:12px 0;padding:10px 0}.foot{margin-top:14px}nav a{text-decoration:none;padding:6px}h1 small{font-size:18px}
+</style>
+<main><header><div><strong>琴弦迷阵</strong>　<small>高难 · 52 星　/　12 × 12</small></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><a href="../exodus/">出埃及记</a><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>同色两行点选或拖动交换。轨道上方的亮点表示该处有音，双方都有音才亮星。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button id="guide" onclick="guide=!guide;this.classList.toggle('on',guide);starDraw()">位置参考线</button><button onclick="guide=false;$('guide').classList.remove('on');viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/prelude-in-g-minor-op-23-no-5/1452233586?i=1452233918" target="_blank" rel="noopener">Ashkenazy · Apple Music ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
+<dialog id="midi" style="background:#0c1d30;color:white;border:1px solid #345471;border-radius:18px;width:min(96vw,1050px);padding:20px">
+<div class="row"><strong>MIDI 按键实测</strong><button style="margin-left:auto" onclick="document.getElementById('midi').close()">关闭</button></div>
+<p>按下开始画线，松开立即结束。同音重复按下会分段，延音踏板不延长线段。实测图按音高逐行显示，顶端为高音。仅读取本地数据，不改变独奏题面。</p>
+<div class="row"><button class="primary" onclick="connectKeys()">连接 MIDI 键盘</button><button onclick="stopKeys()">停止</button><button onclick="document.getElementById('midfile').click()">读取 .mid 文件</button><input id="midfile" type="file" accept=".mid,.midi" hidden></div>
+<p id="midstate">可用 USB 连接电钢琴。实时输入建议使用电脑上的 Chrome 或 Edge。</p>
+<canvas style="width:100%;aspect-ratio:auto;max-height:55vh" width="1600" height="700" id="midview"></canvas><div id="midinfo"></div></dialog>
+<script>
+const [begin,duration,pitch,events,path,P]=[25.1, 23.2, [78, 74, 54, 69, 60, 70, 66, 62, 45, 50, 38, 81, 50, 70, 57, 60, 61, 72, 43, 62, 58, 74, 55, 45], [[[0.37229, 0.56966], [1.0805, 1.28948], [1.63778, 1.86998], [2.3576, 2.56658], [3.46054, 3.84367], [6.73456, 7.58209], [9.85764, 10.08984], [10.35687, 10.55424], [10.84449, 11.11152]], [[0.3839, 0.82508], [1.0805, 1.40558], [1.62617, 2.05574], [3.46054, 3.59986], [3.59986, 3.78562], [6.74617, 7.11769], [9.86925, 9.96213], [10.35687, 10.83288], [10.83288, 11.03025], [11.03025, 11.26245]], [[0.37229, 1.06889], [1.06889, 1.61456], [1.61456, 2.32277], [2.32277, 2.9381], [2.9381, 3.44893], [3.44893, 3.92494], [3.92494, 4.47061], [7.32667, 7.84912], [7.84912, 8.38317], [8.38317, 9.21909], [9.21909, 9.85764], [9.85764, 10.34526], [10.34526, 10.84449], [10.84449, 11.2044], [11.2044, 11.36694]], [[0.36068, 0.90635], [1.06889, 1.24304], [1.24304, 1.68422], [3.93655, 4.1107], [4.1107, 4.56349], [4.98145, 5.56195], [5.56195, 6.24694], [7.09447, 7.23379], [7.83751, 8.37156], [8.75469, 9.07977], [9.84603, 10.20594], [10.35687, 10.83288]], [[0.69737, 1.09211], [1.41719, 1.88159], [1.88159, 2.33438], [3.12385, 3.73918], [3.73918, 4.44739], [4.44739, 4.58671], [5.20204, 5.91025], [5.91025, 6.76939], [7.51243, 8.24385], [8.24385, 8.37156], [8.75469, 9.3468], [10.0434, 10.34526], [10.64712, 10.84449], [10.84449, 11.33211], [11.33211, 11.6]], [[1.62617, 1.76549], [1.76549, 2.3576], [3.44893, 3.61147], [3.61147, 3.93655], [5.53873, 5.68966], [5.68966, 6.44431], [10.84449, 11.01864], [11.01864, 11.15796], [11.15796, 11.33211]], [[0.37229, 0.54644], [1.06889, 1.15016], [1.15016, 1.57973], [3.44893, 3.85528], [6.74617, 7.37311], [10.35687, 10.79805]], [[0.37229, 0.88313], [0.88313, 1.05728], [1.05728, 1.23143], [1.23143, 1.63778], [1.63778, 1.8932], [3.25156, 3.34444], [3.34444, 3.44893], [3.44893, 3.59986], [3.59986, 3.91333], [3.91333, 4.16875], [6.23533, 6.38626], [7.08286, 7.26862], [7.68658, 7.8259], [7.8259, 8.71986], [9.18426, 9.60222], [9.60222, 9.84603], [9.84603, 10.19433], [10.19433, 10.34526], [10.34526, 10.51941], [10.51941, 10.58907], [10.58907, 10.68195], [10.68195, 10.84449], [10.84449, 10.94898], [10.94898, 11.03025]], [[0, 0.53483], [0.53483, 0.63932], [0.63932, 1.23143], [1.23143, 1.56812], [2.03252, 2.21828], [2.21828, 2.3576], [2.3576, 2.56658], [2.56658, 2.72912], [2.72912, 2.88005], [2.88005, 3.11224], [3.11224, 3.57664], [3.57664, 3.84367], [3.93655, 4.13392], [4.13392, 4.23841], [4.23841, 4.63315], [4.63315, 4.8073], [4.8073, 5.00467], [5.00467, 5.35297], [5.35297, 6.17728], [6.52558, 6.73456], [6.73456, 6.92032], [7.10608, 7.44277], [7.44277, 7.66336], [7.66336, 7.84912], [7.84912, 8.87079], [8.87079, 9.20748], [9.20748, 9.45129], [9.45129, 9.60222], [9.60222, 9.85764], [9.85764, 10.0434], [10.0434, 10.19433], [10.19433, 10.36848], [10.36848, 10.93737], [11.12313, 11.33211], [11.33211, 11.50626], [11.50626, 11.6]], [[0.04721, 0.3839], [0.3839, 1.0805], [1.0805, 1.62617], [1.62617, 1.84676], [1.84676, 2.3576], [2.3576, 2.7059], [2.7059, 3.19351], [3.19351, 3.47215], [3.47215, 3.69274], [3.69274, 3.79723], [3.79723, 3.93655], [3.93655, 4.1107], [4.1107, 4.26163], [4.26163, 4.50544], [4.50544, 4.74925], [4.74925, 4.98145], [4.98145, 5.20204], [5.20204, 5.57356], [5.71288, 6.23533], [6.23533, 6.4327], [6.4327, 6.56041], [6.56041, 6.74617], [6.74617, 7.07125], [7.07125, 8.70825], [8.70825, 9.19587], [9.19587, 9.60222], [9.60222, 9.72993], [9.72993, 9.85764], [9.85764, 10.21755], [10.21755, 10.35687], [10.35687, 10.58907], [10.58907, 10.84449], [10.84449, 10.98381], [10.98381, 11.34372], [11.34372, 11.6]], [[2.32277, 2.97293], [4.47061, 4.76086], [4.76086, 5.36458], [6.781, 7.4776], [11.35533, 11.6]], [[0.36068, 0.75542], [1.04567, 1.27787], [3.92494, 4.1107], [4.98145, 5.45746], [7.8259, 8.10454], [9.83442, 10.03179], [10.34526, 10.79805]], [[0, 0.02236], [0.02236, 0.25456], [0.25456, 0.39388], [0.39388, 0.82345], [1.1137, 1.27624], [1.27624, 1.43878], [1.43878, 1.64776], [2.54172, 3.71433], [3.71433, 3.84204], [3.84204, 3.96975], [3.96975, 4.06263], [4.06263, 4.30644], [4.30644, 5.15397], [5.15397, 5.35134], [5.35134, 5.97828], [5.97828, 6.53556], [6.53556, 6.77937], [6.77937, 7.23215], [7.23215, 7.4063], [7.4063, 7.68494], [7.68494, 8.14934], [8.48603, 8.74145], [8.74145, 8.93882], [8.93882, 9.07814], [9.07814, 9.39161], [9.39161, 9.54254], [9.54254, 9.7283], [9.7283, 10.15787], [10.32041, 10.68032]], [[0.68413, 0.83506], [0.83506, 1.1137], [2.79714, 2.94807], [2.94807, 3.27315], [3.27315, 3.76077], [7.18571, 7.4063], [7.4063, 7.55723], [7.55723, 7.68494], [7.68494, 8.18417], [10.18109, 10.33202], [10.33202, 10.63388], [11.14472, 11.22599]], [[1.67098, 1.85673], [2.1702, 2.43723], [5.67642, 6.0015], [6.0015, 6.4659], [9.2639, 9.70508], [10.00694, 10.3088]], [[0, 0.05719], [0.37066, 0.9976], [0.9976, 1.12531], [1.12531, 1.48522], [1.48522, 1.75224], [4.73601, 5.61837], [5.97828, 6.57039], [10.63388, 10.97057]], [[2.55333, 2.79714], [2.79714, 3.01773], [3.01773, 3.49374]], [[0, 0.37066], [3.99297, 4.51542], [8.18417, 8.70662], [9.7283, 10.16948], [10.63388, 10.84286], [10.84286, 11.17955]], [[6.50073, 6.91868], [6.91868, 7.61528], [7.61528, 7.69655], [7.69655, 8.11451], [8.219, 8.35832]], [[1.28785, 1.54327], [4.30644, 4.64313], [4.92177, 5.28168], [5.28168, 6.02472], [6.44268, 6.76776], [6.76776, 7.4063], [7.4063, 7.69655], [7.69655, 8.01002], [8.01002, 8.18417], [8.18417, 8.48603], [8.48603, 8.72984], [8.92721, 9.54254], [9.54254, 9.7283], [9.7283, 9.86762], [9.86762, 10.1927], [10.1927, 10.29719]], [[2.36757, 2.55333], [2.55333, 2.6346], [2.6346, 2.79714], [2.79714, 2.94807], [2.94807, 3.13383], [3.13383, 3.27315], [3.27315, 3.59823], [3.59823, 3.70272], [3.70272, 3.95814], [6.50073, 6.96512], [6.96512, 7.19732], [7.19732, 7.45274], [7.45274, 7.68494], [7.68494, 8.17256], [8.17256, 8.49764], [8.49764, 8.74145], [8.74145, 8.89238], [9.39161, 9.58898], [9.58898, 9.75152], [11.14472, 11.4698], [11.4698, 11.59751]], [[3.98136, 4.30644], [7.69655, 7.99841], [8.74145, 9.46127], [11.13311, 11.59751]], [[0.21973, 0.52159], [0.52159, 0.69574], [0.69574, 0.83506], [0.83506, 1.06726], [1.06726, 1.64776], [1.97283, 2.36757], [2.36757, 2.56494], [2.56494, 2.80875], [3.3312, 3.54018], [3.54018, 3.94653], [6.4659, 6.95351], [6.95351, 7.03478], [7.03478, 7.18571], [7.18571, 7.55723], [7.55723, 7.69655], [7.69655, 8.07968], [8.35832, 8.74145], [8.74145, 9.07814], [9.07814, 9.68186], [10.1927, 10.63388], [10.94735, 11.13311], [11.13311, 11.6]], [[0, 0.04558], [0.04558, 0.21973], [0.21973, 0.55642], [0.55642, 0.83506], [0.83506, 1.19497], [1.42717, 1.54327], [1.54327, 1.67098], [1.67098, 1.86834], [1.86834, 2.04249], [2.04249, 2.1702], [2.1702, 2.43723], [2.43723, 2.80875], [2.80875, 3.43569], [3.54018, 3.99297], [3.99297, 4.13229], [4.13229, 4.29483], [4.29483, 4.64313], [4.64313, 5.66481], [5.66481, 5.98989], [5.98989, 6.21048], [6.21048, 6.47751]]], [17, 22, 12, 13, 20, 4, 10, 15, 19, 21, 23, 3, 5, 14, 16, 18, 8, 11, 9, 7, 2, 1, 0, 6], [0.53, 1.2, 2.5, 3.49, 4.12, 5.33, 6.32, 7.15, 8.03, 9.23, 10.36, 10.9, 0.71, 1.52, 2.57, 3.35, 4.25, 5.42, 6.52, 7.45, 8.04, 9.42, 10.08, 11.15]];
+const measure=duration/24,spans=events.map(tr=>tr.map(([a,b])=>[a/measure,b/measure]));
+const lane=(s,k)=>P[(1-s)*12+k]/measure-.5,progress=s=>Math.min(12,Math.max(0,t*2-12*s));
+const bits=events.map((tr,i)=>P.slice(i<12?0:12,i<12?12:24).reduce((mask,v,j)=>mask|(tr.some(([x,y])=>x<=v&&v<y)?1<<j:0),0));
+const music=new Audio("https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/2b/f5/a72bf503-40ed-f938-4814-206345aa2737/mzaf_6805043526133933373.plus.aac.ep.m4a");
+function shown(i,j){return progress(side(i))*measure>=P[side(i)*12+j%12]&&on(i,j)}
+let guide=false;
+const shade=(s,j)=>j%2?['#31b6e8','#ed9435'][s]:colors[s];
+function segment(a,b,s,n,w){
+ line(a,b,shade(s,n),w);
+ const dx=w*.39,dy=s?dx:-dx;
+ line([a[0]-dx,a[1]-dy],[a[0]+dx,a[1]+dy],'#051222',1.25)
+}
+const $=s=>document.getElementById(s),cv=$('art'),ctx=cv.getContext('2d'),R=Array.from({length:12},(_,i)=>i),all=bits.map((_,i)=>i),colors=['#64dfff','#ffc067'],mint='#82f5ca';
+const side=i=>+(i>=12),tone=i=>colors[side(i)],on=(i,j)=>bits[i]>>(j%12)&1,opp=i=>side(i)?R:R.map(j=>j+12),sum=a=>a.reduce((x,y)=>x+y,0);
+const targets=all.map(i=>sum(opp(i).map(j=>on(i,j)*on(j,i)))),seq=[8,3,4,7,10,6,1,9,11,5,0,2,22,14,13,16,20,15,17,12,19,23,21,18],nameOf=i=>String.fromCharCode(65+seq.indexOf(i));
+let mode=0,t=12,order=all.slice(),picked=-1,step=0,swapLog=[],frame=0,speed=1,playing=false;
+const xy=(a,b)=>[500+34*(b-a),145+34*(a+b)],point=(s,k,j)=>{let q=k<0||k>11?k:lane(s,k);return s?xy(j,q):xy(q,j)};
+function line(a,b,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+function dot([x,y],r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function text(a,x,y,size,c){ctx.fillStyle=c;ctx.font='600 '+size+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a,x,y)}
+function box(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+const unit=34*Math.SQRT2;
+function keys(s){
+ ctx.save();ctx.translate(...point(s,s?-.5:11.5,-.5));ctx.rotate(s?Math.PI/4:-Math.PI/4);
+ const co=colors[s],w=unit*12;
+ box(-5,-94,w+10,94,7,'#24364b');box(0,-90,w,3,1,co);
+ const center=j=>(s?lane(1,j)+.5:11.5-lane(0,11-j))*unit;
+ for(let j of R){
+  let k=s?j:11-j,i=order[k+12*s],x=center(j),a=j?(x+center(j-1))/2:0,b=j<11?(x+center(j+1))/2:w;
+  let held=playing&&t>=6*s&&t<6*s+6&&events[i].some(([l,h])=>l<=progress(s)*measure&&progress(s)*measure<h);
+  let fixed=mode===2&&path.slice(0,step).includes(i);
+  box(a+1,-83,b-a-2,80,3,mode?fixed?mint:'#142c46':held?co:'#e6eff8');
+  if(mode){text(nameOf(i),x,-44,20,fixed?'#071829':co);text(k+1,x,-107,16,co)}
+  else{
+   if([1,3,6,8,10].includes(pitch[i]%12))box(x-9,-83,18,44,4,'#09192a');
+   text('C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')[pitch[i]%12]+(Math.floor(pitch[i]/12)-1),x,-17,11,'#12263d')
+  }
+ }
+ ctx.restore();
+}
+function result(){
+ let hit=[],count=all.map(()=>0);
+ for(let k of R)for(let j of R)if(on(order[k],j)&&on(order[12+j],k)&&shown(order[k],j)&&shown(order[12+j],k)){hit.push(xy(lane(0,k),lane(1,j)));count[k]++;count[j+12]++}
+ return {hit,count}
+}
+function draw(){
+ if(mode===3)return starDraw();
+ ctx.setTransform(2,0,0,2,0,0);let bg=ctx.createRadialGradient(500,505,50,500,505,670);bg.addColorStop(0,'#102b45');bg.addColorStop(1,'#060e1b');ctx.fillStyle=bg;ctx.fillRect(0,0,1000,1000);
+ for(let s of [0,1])if(mode||!solo||solo===s+1)for(let k of R)line(point(s,k,-.5),point(s,k,11.5),'#294059',1.5);
+ for(let a of R)for(let b of R)dot(xy(lane(0,a),lane(1,b)),2.4,'#57738a');
+ for(let s of [0,1]){
+  if(!mode&&solo&&solo!==s+1)continue;
+  for(let k of R){
+   let i=order[s*12+k],lit=picked===s*12+k||mode===2&&i===path[step];
+   let n=0;
+   for(const [x,y] of spans[i]){
+    if(x>=progress(s))break;
+    const p=point(s,k,x-.5),q=point(s,k,Math.min(y,progress(s))-.5);
+    segment(p,q,s,n++,lit?10:6);
+    if(playing&&progress(s)<y)dot(q,3.5,'white')
+   }
+  }
+  if(playing&&progress(s)>0&&progress(s)<12)line(point(s,-.5,progress(s)-.5),point(s,11.5,progress(s)-.5),colors[s]+'8a',2);
+  keys(s)
+ }
+ let {hit}=result();
+ if(mode===2){hit=[];for(let i of R)for(let j of R)if(matches(all,i,j))hit.push(xy(lane(0,i),lane(1,j)));if(step<24){let id=path[step];line(point(side(id),id%12,-.49),point(side(id),id%12,11.49),'#ed728b',5)}}
+ 
+ for(let p of hit){dot(p,8,'#0d2134');dot(p,5.6,'#fff9eb')}
+ if(mode||solo!==2)text('Ⅰ   前段',103,107,21,colors[0]);if(mode||solo!==1)text('Ⅱ   后段',897,107,21,colors[1]);
+ text(mode?'位置由上往下编号':'逐音时值 · 原速',147,885,21,'#eaf5ff');
+ text(mode?'红线为当前待解的位置':'蓝、金实线相交亮星',147,923,16,'#9fbad2');
+ text(hit.length+' 个交点',858,891,26,mint);text(mode?'目标星图':(2*t*measure).toFixed(1)+' / 23.2 秒',858,927,16,'#a8bfd6');
+ if(!mode){$('hit').textContent=hit.length;$('beat').textContent=sum(events.map((tr,i)=>tr.filter(([a])=>a<progress(side(i))*measure).length));$('slider').value=t}
+}
+function halt(){cancelAnimationFrame(frame);music.pause();playing=false}
+function sync(){
+ if(!playing)return;
+ t=Math.min(12,Math.max(0,(music.currentTime-begin)/(2*measure)));
+ if(music.currentTime>=begin+duration||music.ended){halt();t=12;$('play').textContent='重新演奏'}
+ draw()
+}
+function play(){
+ if(playing){sync();halt();$('play').textContent='继续演奏';draw();return}
+ if(t>=12)t=0;
+ music.playbackRate=1;music.currentTime=begin+t*2*measure;
+ playing=true;$('play').textContent='暂停';
+ music.play().catch(e=>{if(e.name!=='AbortError'&&mode===0){halt();$('caption').textContent='试听暂不可用，请点下方 Apple Music 链接。';$('play').textContent='重试'}});
+ function update(){if(!playing)return;sync();if(playing)frame=requestAnimationFrame(update)}update()
+}
+music.addEventListener('timeupdate',()=>{if(playing&&music.currentTime>=begin+duration)sync()})
+function modeTo(m){
+ document.body.classList.remove('stars');halt();mode=m;t=12;picked=-1;step=0;swapLog=[];order=(m?seq:all).slice();
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===m));
+ if(m===0){
+ $('content').innerHTML='<em>OP. 23  NO. 5　 /　钢琴独奏</em><h1>G 小调前奏曲</h1><p id="caption">拉赫玛尼诺夫作曲 · 阿什肯纳齐演奏<br>Apple Music 钢琴独奏 · 原速节选 23.2 秒</p><div class="stats"><div><small>当前音轨</small><b id="tracks">24</b></div><div><small>已出现音符</small><b id="beat"></b></div><div><small>已亮交点</small><b id="hit"></b></div></div><div class="row"><button class="primary" id="play" onclick="play()">播放节选</button><button onclick="seek(0)">清空</button></div><input id="slider" type="range" min="0" max="12" value="12" step=".01" aria-label="进度" oninput="seek(+this.value)"><div class="row"><button onclick="starMode(false)">分列音轨</button><button onclick="starMode()">星图排序　→</button></div><div style="margin:15px 0;color:#b4cce5;font-size:14px">前 11.6 秒画蓝线，后 11.6 秒画金线。两段各取 12 个音高，重复按键单独画线。录音中的按键时长为估计值。</div><button onclick="openMidi()">MIDI 实测</button><details><summary>交点怎么算？</summary><small>使用独奏预览 25.10 至 48.30 秒。交叉位置按乐句选取，轨道间距不等。线长按秒等比例绘制。两条音符的实际线段都覆盖交叉处，才亮一颗星。休止保留空白，不补线。录音无法精确区分松键和踏板余音，实测请使用 MIDI。</small></details>';
+ speed=1;
+ }else if(m===1){
+ $('content').innerHTML='<em>交点数挑战　/　12 + 12</em><h1>还原 24 条音轨</h1><p>字母下方是该轨原来的交点数。白点显示当前相交处。依次点同色的两个字母键，交换整条音轨。两边都可以换。</p><div class="row"><button class="primary" onclick="check()">核对答案</button><button onclick="undo()">撤销</button><button onclick="modeTo(1)">重置</button></div><p id="msg">请选择任意一条音轨。</p><button onclick="modeTo(2)">从题面开始看推理　→</button>'
+ }else explain();
+ draw()
+}
+function seek(v){halt();t=v;music.currentTime=begin+v*2*measure;$('play').textContent=t>=12?'重新演奏':t?'继续演奏':'播放节选';draw()}
+function swap(a,b){[order[a],order[b]]=[order[b],order[a]]}
+function undo(){if(swapLog.length)order=swapLog.pop();picked=-1;$('msg').textContent='已回到上一步。';draw()}
+function check(){let {count}=result(),bad=all.filter(k=>count[k]!==targets[order[k]]);$('msg').textContent=bad.length?'还有 '+bad.length+' 条音轨未达到目标。':'全部吻合！两架琴已还原。'}
+cv.onclick=e=>{
+ if(document.body.classList.contains('full')){full();return}
+ if(mode!==1)return;
+ let r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*1000/r.width-500,y=(e.clientY-r.top)*1000/r.height-145,a=(y-x)/68,b=(y+x)/68;
+ let k=b<-.5&&b>-2.6&&a>=-.5&&a<11.5?Math.round(a):a<-.5&&a>-2.6&&b>=-.5&&b<11.5?12+Math.round(b):-1;
+ if(k<0)return;
+ if(picked<0||side(k)!==side(picked)){picked=k;$('msg').textContent='已选 '+nameOf(order[k])+'，再选同色音轨。'}
+ else{if(picked!==k){swapLog.push(order.slice());swap(picked,k)}picked=-1;$('msg').textContent='继续调整，或核对答案。'}draw()
+}
+function explain(){
+ order=(initial.length?initial:seq).slice();let fixed=path.slice(0,step);for(let i of fixed)swap(i,order.indexOf(i));
+ if(step===24){$('content').innerHTML='<em>24 / 24</em><h1>52 颗星全部吻合</h1><p>所有位置逐一确定。两侧各 12 条音轨，整张图只有这一种排法。</p><button onclick="move(-1)">上一步</button> <button onclick="modeTo(0)">返回演奏</button>';draw();return}
+ const i=path[step],s=side(i),star=j=>on(i,j)&&on(j,i);
+ const cols=opp(i).filter(star).map(j=>j%12+1);
+ let cards='',valid=[];
+ for(let k of order.slice(s*12,s*12+12)){
+ const used=fixed.includes(k),missing=opp(i).some(j=>star(j)&&!on(k,j)),extra=opp(i).some(j=>fixed.includes(j)&&on(j,i)&&on(k,j)&&!star(j));
+ let ok=!used&&!missing&&!extra;if(ok)valid.push(k);
+ cards+='<div class="'+(used?'off':ok?'ok':'')+'"><b>'+nameOf(k)+'</b><small>'+(used?'已用':missing?'缺星':extra?'多星':'可放')+'</small></div>'
+ }
+ $('content').innerHTML='<em>星图推理　/　'+(step+1)+' · 24</em><h1 style="color:'+tone(i)+'">'+(s?'金':'蓝')+'轨第 '+(i%12+1)+' 位</h1><p>沿这条斜线看目标星图，第 '+cols.join('、')+' 格有星，候选音轨必须覆盖全部这些格。</p><div class="grid">'+cards+'</div><small>已有星的位置不可留空。对面已经归位的轨道，也不能在空白处制造新星。</small><p>只有 '+valid.map(nameOf).join('、')+' 能放在此处。</p><div class="row"><button onclick="move(-1)" '+(!step?'disabled':'')+'>上一步</button><button class="primary" onclick="move(1)">归位并继续</button></div>';draw()
+}
+function move(dx){step=Math.min(24,Math.max(0,step+dx));explain()}
+function full(){document.body.classList.toggle('full');if(document.body.classList.contains('full')){document.documentElement.requestFullscreen?.().catch(()=>{});if(!mode&&!playing)play()}else if(document.fullscreenElement)document.exitFullscreen()}
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.body.classList.remove('full')};
+document.onkeydown=e=>{if($('midi').open)return;if(e.key==='Escape')document.body.classList.remove('full');if(e.code==='Space'&&!mode&&e.target===document.body){e.preventDefault();play()}if(mode===2&&e.key.startsWith('Arrow'))move(e.key==='ArrowRight'?1:-1)}
+$('save').onclick=()=>{let a=document.createElement('a');a.download='PianoLab.png';a.href=cv.toDataURL();a.click()};
+let solo=0,view=0,stack=[],initial=[],drag=-1;
+function matches(p,i,j){return on(p[i],j)&&on(p[j+12],i)}
+function starDraw(){
+ const ctx2=ctx;
+ ctx2.setTransform(2,0,0,2,0,0);ctx2.fillStyle='#050d1c';ctx2.fillRect(0,0,1000,1000);
+ const loc=(a,b)=>[500+40*(b-a),500+40*(a+b-11)];
+ if(guide)for(let s of [0,1])for(let k of R){
+  let at=j=>s?loc(j,lane(1,k)):loc(lane(0,k),j);
+  line(at(-.5),at(11.5),'#314b65',1.6);
+  text(k+1,...at(-.95),18,colors[s])
+ }
+ if(view===1){
+  for(let s of [0,1])for(let k of R){
+   const pointAt=j=>s?loc(j,lane(1,k)):loc(lane(0,k),j),i=order[k+s*12];
+   let n=0;for(const [x,y] of spans[i])segment(pointAt(x-.5),pointAt(y-.5),s,n++,7);
+  }
+ }
+ for(let i of R)for(let j of R){
+  if(!matches(view===1?order:all,i,j))continue;
+  const p=loc(lane(0,i),lane(1,j));ctx2.shadowColor='#84c9ff';ctx2.shadowBlur=24;dot(p,9,'#f2fbff');ctx2.shadowBlur=0;
+ }
+}
+function viewStars(v){
+ view=v;starDraw();
+ $('goal').classList.toggle('on',!v);$('mine').classList.toggle('on',!!v);
+ $('mapname').textContent=v?'当前排布  ·  两段叠加':'目标星图  ·  只显示原始交点'
+}
+function tiles(s){
+ let html='<div class="railhead">'+(s?'后段  ↙':'前段  ↘')+'<small>0 至 11.6 秒 →</small></div>';
+ for(let k of R){
+  const slot=s*12+k,i=order[slot];
+  let svg='';
+  for(let j of R){
+   let x=P[s*12+j]/measure*16;
+   svg+='<circle cx="'+x+'" cy="9" r="1.4" fill="#58708b"/>';
+  }
+  let ix=0;for(const [x,y] of spans[i])svg+='<path d="M'+(x*16)+' 9H'+(y*16)+'" fill="none" stroke="'+shade(s,ix++)+'" stroke-width="5"/><path d="M'+(x*16)+' 6.5v5" stroke="#071426" stroke-width=".55"/>';
+  for(let j of R)svg+='<circle cx="'+(P[s*12+j]/measure*16)+'" cy="3" r="1.45" fill="'+(on(i,j)?colors[s]:'#455d75')+'"/>';
+  html+='<button draggable="true" data-k="'+slot+'" class="tile '+(slot===picked?'sel':'')+'" aria-label="第'+(k+1)+'位 '+nameOf(i)+'"><small>'+(k+1)+'</small><b>'+nameOf(i)+'</b><svg viewBox="0 0 192 18">'+svg+'</svg></button>';
+ }
+ return html
+}
+function renderTiles(){
+ $('leftbank').innerHTML=tiles(0);$('rightbank').innerHTML=tiles(1);$('back').disabled=!stack.length;
+ document.querySelectorAll('.tile').forEach(b=>{
+  const k=+b.dataset.k;
+  b.onclick=()=>{if(picked>=0&&side(k)===side(picked)){exchange(picked,k);return}picked=k;renderTiles();$('feedback').textContent='已选 '+nameOf(order[k])+'，再点同色音轨交换。'};
+  b.ondragstart=e=>{drag=k;e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='move'};
+  b.ondragover=e=>{if(drag>=0&&side(drag)===side(k))e.preventDefault()};
+  b.ondrop=e=>{e.preventDefault();if(drag>=0&&side(k)===side(drag))exchange(drag,k);drag=-1};
+  b.ondragend=()=>drag=-1
+ });starDraw()
+}
+function refresh(msg){picked=-1;renderTiles();$('feedback').textContent=msg}
+function exchange(a,b){
+ if(a!==b){stack.push(order.slice());swap(a,b)}
+ refresh(a===b?'已取消选择。':'已交换 '+nameOf(order[b])+' 和 '+nameOf(order[a])+'。')
+}
+function randomOrder(){
+ let out=[];
+ for(let s of [0,1]){
+  let v;do{v=R.map(k=>k+s*12);for(let j=11;j>0;j--){let k=Math.floor(Math.random()*(j+1));[v[k],v[j]]=[v[j],v[k]]}}while(v.some((i,k)=>i%12===k));
+  out.push(...v)
+ }
+ return out
+}
+function startStar(shuffle){
+ order=shuffle?randomOrder():all.slice();stack=[];initial=order.slice();
+ viewStars(0);refresh(shuffle?'两组均已打乱，按星图还原。':'原序陈列中，点「同时打乱」开始。')
+}
+function starCheck(){
+ let diff=0;for(let i of R)for(let j of R)diff+=matches(order,i,j)!==matches(all,i,j);
+ $('feedback').textContent=diff?'星点位置还未完全吻合，继续调整。':'全部正确！52 个交点的位置完全吻合。';if(!diff)viewStars(1)
+}
+function starMode(shuffle=true){
+ halt();mode=3;t=12;document.body.classList.add('stars');
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===1));
+ startStar(shuffle)
+}
+
+let captured=[],pending=new Map(),ports=[],startMs=null,listener=0,live=false,midAccess=null;
+function keyMsg(id,status,key,vol,at){
+ const type=status&240;if(type!==128&&type!==144)return;
+ const token=id+':'+(status&15)+':'+key;
+ const last=pending.get(token);
+ if(last){last.end=at;pending.delete(token)}
+ if(type===144&&vol>0){let e={key,start:at,end:null};pending.set(token,e);captured.push(e)}
+}
+function showKeys(now){
+ const c=$('midview').getContext('2d');c.fillStyle='#040c18';c.fillRect(0,0,1600,700);
+ const pitches=[...new Set(captured.map(n=>n.key))].sort((a,b)=>b-a);
+ const total=Math.max(.1,now),scale=1470/total,h=Math.min(58,620/Math.max(1,pitches.length));
+ c.font='20px sans-serif';c.fillStyle='#b3d3e6';
+ for(let j=0;j<=8;j++){c.fillText((j*total/8).toFixed(2)+'s',86+j*scale*total/8-32,40)}
+ const count={};
+ for(let j=0;j<pitches.length;j++){
+  c.fillStyle='#173049';c.fillRect(86,60+j*h,1470,1);c.fillStyle='#cde3fa';c.font=Math.min(25,h*.7)+'px sans-serif';c.fillText(pitches[j],15,60+(j+.65)*h)
+ }
+ for(const e of captured){
+  const y=60+pitches.indexOf(e.key)*h,x=86+e.start*scale,w=((e.end??now)-e.start)*scale;
+  count[e.key]=(count[e.key]||0)+1;c.fillStyle=shade(+(e.key<60),count[e.key]);c.fillRect(x,y+h*.18,w,h*.64);
+  c.fillStyle='#071322';c.fillRect(x,y+h*.18,Math.min(1,w*.15),h*.64)
+ }
+ const last=captured.filter(e=>e.end!==null).slice(-1)[0];
+ $('midinfo').textContent=captured.length+' 次按键　'+(last?'音高 '+last.key+'　按住 '+((last.end-last.start)*1000).toFixed(1)+' 毫秒':'')
+}
+function openMidi(){halt();draw();$('play').textContent=t<12?'继续演奏':'播放节选';$('midi').showModal()}
+function stopKeys(){
+ if(!live)return;
+ live=false;cancelAnimationFrame(listener);
+ for(const p of ports)p.onmidimessage=null;
+ ports=[];const now=startMs===null?0:(performance.now()-startMs)/1000;
+ const missing=pending.size;captured=captured.filter(e=>e.end!==null);pending.clear();showKeys(now);
+ $('midstate').textContent='记录结束。'+(missing?'已略过 '+missing+' 个尚未松开的音。':'')
+}
+$('midi').onclose=stopKeys;
+function clearNotes(){captured=[];pending.clear();startMs=null}
+async function connectKeys(){
+ stopKeys();
+ try{
+  if(!navigator.requestMIDIAccess)throw Error('当前浏览器不支持 MIDI，请使用 Chrome 或 Edge。');
+  midAccess=await navigator.requestMIDIAccess({sysex:false});if(!$('midi').open)return;
+  ports=[...midAccess.inputs.values()];if(!ports.length)throw Error('没有检测到设备，请接入键盘后重试。');
+  clearNotes();live=true;
+  for(const p of ports)p.onmidimessage=e=>{const [st,k,v]=e.data;if(startMs===null){if((st&240)!==144||!v)return;startMs=e.timeStamp}keyMsg(p.id,st,k,v,(e.timeStamp-startMs)/1000)};
+  $('midstate').textContent='已连接 '+ports.map(p=>p.name).join('、')+'，从第一个音开始计时。';
+  function loop(){if(!live)return;showKeys(startMs===null?0:(performance.now()-startMs)/1000);listener=requestAnimationFrame(loop)}loop()
+ }catch(e){$('midstate').textContent=e.message}
+}
+function readMidi(buf){
+ const v=new DataView(buf);let k=0,arr=[];
+ const byte=()=>v.getUint8(k++),word=()=>byte()*256+byte(),long=()=>word()*65536+word(),tag=()=>String.fromCharCode(byte(),byte(),byte(),byte());
+ const vl=()=>{let r=0;for(let i=0;i<4;i++){let b=byte();r=r*128+(b&127);if(b<128)return r}throw Error('无效事件长度')};
+ if(tag()!=='MThd'||long()!==6||word()>1)throw Error('仅支持标准 MIDI 0、1 型。');
+ const tracks=word(),ppq=word();if(!ppq||ppq&32768)throw Error('请使用以拍为时基的 MIDI 文件。');
+ for(let j=0;j<tracks;j++){
+  if(tag()!=='MTrk')throw Error('缺少音轨');const size=long(),end=k+size;
+  let tick=0,prev=0;
+  while(k<end){
+   tick+=vl();let st=byte();if(st<128){st=prev;k--}else if(st<240)prev=st;
+   if(st===255){let kind=byte(),n=vl();if(kind===81&&n===3)arr.push({tick,tempo:byte()*65536+word()});else k+=n;continue}
+   if(st===240||st===247){const n=vl();k+=n;continue}
+   if(st<128||st>239)throw Error('无效 MIDI 数据');
+   let type=st&240,key=byte(),vol=type===192||type===208?0:byte();
+   if(type===128||type===144)arr.push({tick,st,key,vol})
+  }
+  if(k!==end||k>v.byteLength)throw Error('文件不完整')
+ }
+ clearNotes();let tick=0,time=0,tempo=500000;
+ for(const e of arr.sort((a,b)=>a.tick-b.tick)){time+=(e.tick-tick)*tempo/ppq/1e6;tick=e.tick;if(e.tempo)tempo=e.tempo;else keyMsg('file',e.st,e.key,e.vol,time)}
+ const missing=pending.size;captured=captured.filter(n=>n.end!==null);pending.clear();showKeys(time);
+ $('midstate').textContent='按原文件的速度变化绘制，单位为秒。'+(missing?'已略过 '+missing+' 个未收到松键事件的音。':'')
+}
+$('midfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopKeys();try{readMidi(await f.arrayBuffer())}catch(err){$('midstate').textContent='读取失败。'+err.message}e.target.value=''}
+
+modeTo(0)
+if(location.hash==='#stars'||location.hash==='#sky'){starMode();if(location.hash==='#sky')document.body.classList.add('full')}
+</script></html>
