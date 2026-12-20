@@ -278,17 +278,23 @@ function buildRules(n) {
     });
     return map;
   }
-  const outer = ring(0);
-  const inner = [];
-  for (let d=1; d<Math.floor(n/2); d++) inner.push(ring(d));
+  // 从两端各取一半完整的圈。若总圈数为奇数，留出中间圈。
+  // 3×3 只有一圈，仍使用原来的外圈与四角规则。
+  const rings = Array.from({length:Math.floor(n/2)}, (_,d)=>ring(d));
+  const perSide = Math.floor(rings.length/2);
+  const outer = rings.slice(0,perSide || 1);
+  const inner = rings.slice(rings.length-perSide);
+  const fixedRing = rings.length > outer.length+inner.length;
+  const outerLabel = outer.length===1 ? '最外圈' : `外侧 ${outer.length} 圈各`;
+  const innerLabel = inner.length===1 ? '最内圈' : `内侧 ${inner.length} 圈各`;
   const corners = [0,edge,n*n-1,at(edge,0)];
   const middle = k => Math.abs(2*k-edge)<=1;
   const cross = cells.filter(i => middle(row(i)) || middle(col(i)));
   const band = n%2 ? '第 '+(n+1)/2 : '第 '+n/2+'、'+(n/2+1);
   const rules = [
-    {icon:'cw', name:'外圈顺移', desc:`外圈 ${outer.length} 盏顺时针移 1 格`, map:rotate([outer],1)},
+    {icon:'cw', name:'外圈顺移', desc:`${outerLabel}顺时针移 1 格`, map:rotate(outer,1), fixedRing},
     inner.length ?
-      {icon:'ccw', name:'内圈逆移', desc:`${inner.length>1?'内侧 '+inner.length+' 圈各':'内圈 '+inner[0].length+' 盏'}逆时针移 1 格`, map:rotate(inner,-1)} :
+      {icon:'ccw', name:'内圈逆移', desc:`${innerLabel}逆时针移 1 格`, map:rotate(inner,-1)} :
       {icon:'ccw', name:'四角逆移', desc:'四角逆时针移到下一角', map:rotate([corners],-1)},
     {icon:'horizontal', name:'左右镜像', desc:`每行 ${n} 盏左右对调`, map:cells.map(i=>at(row(i),edge-col(i)))},
     {icon:'vertical', name:'上下镜像', desc:`每列 ${n} 盏上下对调`, map:cells.map(i=>at(edge-row(i),col(i)))},
@@ -426,9 +432,12 @@ function showRules() {
     return button;
   }));
   const {n}=game;
-  const inner=n===3?'四角的灯同时逆时针移到下一角。':'每个内圈独立逆时针移动一格，外圈不动。'+(n%2?'中心灯不动。':'');
+  const [outer,inner]=game.rules;
+  const fixed=[outer.fixedRing && '中间一圈', n%2 && '中心灯'].filter(Boolean).join('和');
   $('guideRules').textContent=reveal ?
-    `${n}×${n} 盘面中，按下 02 键，${inner}按下 05 键，亮灭互换的范围是${n%2?'正中间的一行和一列':'中间两行和中间两列'}，交点只反转一次，共 ${game.rules[4].flip.length} 盏。` :
+    `${n}×${n} 盘面中，按 01 键，${outer.desc}。按 02 键，${inner.desc}。` +
+    (fixed ? `这两个键都不会移动${fixed}。` : '') +
+    `按下 05 键，亮灭互换的范围是${n%2?'正中间的一行和一列':'中间两行和中间两列'}，交点只反转一次，共 ${game.rules[4].flip.length} 盏。` :
     '当前已隐藏按钮规则。观察每次按键前后灯阵的变化，推断六个按钮各自的作用。';
   render();
 }
