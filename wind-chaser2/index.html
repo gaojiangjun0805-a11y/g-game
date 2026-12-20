@@ -353,40 +353,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
  .printSheet svg{height:100%;width:26mm;color:black}
  .printSheet b{position:absolute;left:1mm;top:1mm;font:700 8pt monospace}
 }
-#board:not([hidden]){position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:8px;padding:9px;background:#040d18;color:var(--white)}
-#boardTop{display:flex;align-items:center;gap:12px;padding:0 4px}
-#boardTop strong{font-size:17px;letter-spacing:1px}
-#boardMeta{color:var(--cap);font-size:13px;flex:1}
-#boardGrid{display:grid;flex:1;min-height:0;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:clamp(2px,.35vw,7px)}
-#boardGrid button{min-width:0;min-height:0;padding:0;display:flex;align-items:center;position:relative;background:#0c1e30;border:1px solid #1f415b;border-radius:6px;color:#c6f1ff;cursor:zoom-in;container-type:size}
-#boardGrid button:hover,#boardGrid button:focus-visible{border-color:var(--gold);background:#16364c}
-#boardGrid b{position:absolute;left:4%;top:6%;font:700 clamp(9px,min(12cqw,20cqh),28px) var(--mono);color:#ffd483}
-#boardGrid svg{width:76%;margin-left:23%;height:100%}
-#boardGrid polyline{stroke-width:2.15}
-#boardZoom{background:#0c1e30;border:1px solid #397295;color:#c6f1ff;border-radius:14px;width:min(83vw,78vh);padding:12px;cursor:zoom-out}
-#boardZoom::backdrop{background:#010712db}
-#boardZoom b{color:var(--gold);font:700 22px var(--mono)}
-#boardZoom span{float:right;font-size:14px}
-#boardZoom svg{display:block;width:100%}
-@container (aspect-ratio < 1.26){
- #boardGrid button svg{width:100%;height:81%;margin:0;align-self:end}
- #boardGrid button b{font-size:clamp(8px,16cqh,20px);top:2%}
-}
-@media(max-aspect-ratio:1/1){
- #boardGrid{grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr))}
-}
 @media(max-width:1190px){.brand .sub,.brand .rs,.hstat .chip{display:none}}
 @media(max-width:850px){header{height:auto;flex-basis:auto;flex-wrap:wrap;padding:5px}.hstat{flex-wrap:wrap;justify-content:center}.brand{display:none}}
-@media(max-width:700px){
- #board:not([hidden]){padding:3px;gap:4px}
- #boardTop{gap:5px;flex-wrap:wrap}
- #boardTop strong{font-size:14px}
- #boardTop .btn{padding:4px 6px;font-size:11px}
- #boardMeta{font-size:10px}
- #boardGrid{gap:2px}
- #boardGrid button{border-radius:3px}
- #btnBoard{order:-3}
-}
 </style>
 </head>
 <body>
@@ -404,8 +372,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <select class="btn" id="exSel" title="难度分级例题（每档均已校验唯一解）"></select>
       <button class="btn" id="btnRules">规则</button>
       <button class="btn primary" id="btnDemo">▶ 开始演示</button>
-      <button class="btn gold" id="btnBoard">图库展示</button>
-      <button class="btn" id="btnChallenge">八视角挑战</button>
+      <button class="btn gold" id="btnChallenge">八视角挑战</button>
       <button class="btn" id="btnCfg">配置</button>
       <button class="btn" id="btnNew">换一题</button>
       <button class="btn" id="btnReset">重置</button>
@@ -468,14 +435,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   </main>
 </div>
 
-<section id="board" hidden aria-label="图库展示">
-  <div id="boardTop"><strong>追风捕影</strong><span id="boardMeta"></span>
-    <button class="btn gold" id="boardFull">全屏展示</button>
-    <button class="btn" id="exitBoard">返回演示</button>
-  </div>
-  <div id="boardGrid"></div>
-  <dialog id="boardZoom" aria-label="投影放大图"></dialog>
-</section>
 <section id="challenge" hidden aria-label="八视角挑战">
   <div class="matchHead">
     <strong>八视角挑战</strong><small id="matchTitle"></small>
@@ -485,7 +444,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   <div id="matchSlots" aria-label="机位与图号"></div>
   <div class="matchActions">
     <span id="matchNote" role="status"></span>
-    <button class="btn" id="matchBoard">图库展示</button>
     <button class="btn" id="printCards">打印图库</button>
     <button class="btn" id="enlarge">放大图库</button>
     <button class="btn" id="clearMatch">清空选择</button>
@@ -500,7 +458,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
     <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
-    <p>「图库展示」把 108 张候选图排在同一屏，编号与本题挑战一致。点任意图片可放大，再点关闭。</p>
     <p>「八视角挑战」中，从 108 张正交投影图里给 V1–V8 各选一张。图形保持机位原来的朝向，不旋转或翻转。8 项全部正确才算完成。可打印两页无答案图库。</p>
     <h3>一、载体与编码</h3>
     <ul>
@@ -1401,58 +1358,7 @@ function projectionSVG(poly) {
   const xy = poly.map(([x,y])=> (x*100).toFixed(3)+','+(-y*100).toFixed(3)).join(' ');
   return `<svg viewBox="-62 -62 124 124" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="${xy}"/></svg>`;
 }
-// 展示页只复用题目图形和编号，不复制任何选手标记或判分状态。
-function showBoard(){
-  if (!$('board').hidden || !ensureGallery()) return;
-  S.replay.playing=false;
-  updateReplayUI();
-  $('boardMeta').textContent='题号 '+S.seed+' · 108 张';
-  $('boardGrid').innerHTML=match.cards.map((card,i)=>
-    `<button data-card="${i}" aria-label="放大第 ${cardNo(i)} 张图"><b>${cardNo(i)}</b>${projectionSVG(card.poly)}</button>`).join('');
-  $('board').hidden=false;
-  $('app').inert=true;
-  $('challenge').inert=true;
-  $('exitBoard').textContent=$('challenge').hidden?'返回演示':'返回挑战';
-  $('boardFull').hidden=!$('board').requestFullscreen;
-}
-function hideBoard(){
-  if ($('board').hidden) return;
-  $('boardZoom').close();
-  if (document.fullscreenElement===$('board')) document.exitFullscreen();
-  $('board').hidden=true;
-  $('challenge').inert=false;
-  $('app').inert=!$('challenge').hidden;
-  ($('challenge').hidden?$('btnBoard'):$('matchBoard')).focus();
-}
-function bindBoard(){
-  const syncBoard=()=>location.hash==='#gallery'?showBoard():hideBoard();
-  $('btnBoard').onclick=$('matchBoard').onclick=()=>{location.hash='gallery';};
-  $('exitBoard').onclick=()=>{
-    history.replaceState(null,'',location.pathname+location.search);
-    hideBoard();
-  };
-  window.addEventListener('hashchange',syncBoard);
-  $('boardGrid').onclick=e=>{
-    const card=e.target.closest('button');
-    if (!card) return;
-    const i=+card.dataset.card;
-    $('boardZoom').innerHTML=`<b>${cardNo(i)}</b><span>点击关闭　×</span>${projectionSVG(match.cards[i].poly)}`;
-    $('boardZoom').showModal();
-  };
-  $('boardZoom').onclick=()=>$('boardZoom').close();
-  $('boardFull').onclick=async()=>{
-    try{
-      if(document.fullscreenElement===$('board')) await document.exitFullscreen();
-      else await $('board').requestFullscreen();
-    }catch{ $('boardFull').textContent='浏览器未允许全屏'; }
-  };
-  document.addEventListener('fullscreenchange',()=>{
-    $('boardFull').textContent=document.fullscreenElement===$('board')?'退出全屏':'全屏展示';
-  });
-  syncBoard();
-}
-
-function ensureGallery() {
+function enterMatch() {
   if (!match) {
     let cards;
     try { cards=GAL.generate(S.sol.path,S.seed); }
@@ -1462,10 +1368,6 @@ function ensureGallery() {
     $('matchGrid').innerHTML=cards.map((c,i)=>`<button class="matchCard" data-index="${i}"><i>${cardNo(i)}</i><em></em>${projectionSVG(c.poly)}</button>`).join('');
     $('matchGrid').scrollTop=0;
   }
-  return true;
-}
-function enterMatch(){
-  if (!ensureGallery()) return;
   S.replay.playing=false;
   updateReplayUI();
   $('matchTitle').textContent=`题号 ${S.seed}　·　108 张投影图，含 100 张干扰图`;
@@ -1832,7 +1734,7 @@ function sceneFaceClick(face) {
 let prevNow = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
-  if (!$('challenge').hidden || !$('board').hidden) { prevNow=now; return; }
+  if (!$('challenge').hidden) { prevNow=now; return; }
   if (cameraMove) {
     const m = cameraMove, t = clamp((now - m.start) / 550, 0, 1);
     camTheta = m.theta + m.turn * easeInOut(t);
@@ -1900,7 +1802,6 @@ window.__dbg = { get labelSprites() { return labelSprites; }, get camera3() { re
   buildViewsDOM();
   bindEvents();
   freshState();
-  bindBoard();
   requestAnimationFrame(tick);
 })();
 </script>
