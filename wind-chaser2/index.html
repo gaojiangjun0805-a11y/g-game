@@ -369,6 +369,21 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 .hostSetup .row{flex-wrap:wrap}
 .hostSetup option{background:#102335}
 #returnSearch{margin-top:10px}
+.finding #forkToggle,.finding #forkPanel{display:none}
+#forkToggle{margin-top:10px;margin-right:6px;border-color:var(--gold);color:var(--gold)}
+#forkToggle[aria-pressed=true]{color:#241907;background:var(--gold);font-weight:700}
+#forkPanel{margin:10px 0;padding:12px;border-radius:10px;border:1px solid #426885;background:#0d2237;font-size:13px}
+#forkStatus{color:var(--gold)}
+#forkPanel.dead #forkStatus{color:#ff9886}
+#forkDetail{font-size:12px;margin-top:5px;color:#c2d7e6}
+#forkChoices{display:flex;gap:6px;flex-wrap:wrap}
+#forkChoices button{flex:1;padding:8px 4px}
+#forkChoices small{display:block;margin-top:5px;font:12px var(--mono)}
+#forkPanel button{margin-top:9px}
+.mainWay{border-color:var(--cyan);color:var(--cyan)}
+.detour{border-color:#ffa274;color:#ffc5a0;background:#38231e}
+#demoConfirm label{display:flex;gap:7px;align-items:center;color:var(--gold);font-size:14px;margin-top:16px}
+#demoConfirm input{accent-color:var(--gold);width:17px;height:17px}
 </style>
 </head>
 <body>
@@ -418,7 +433,14 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <div class="tabPane active" id="tabA">
         <div class="sec">
           <div class="secH"><span class="d"></span><b id="startHeading">自由选择起点</b><span id="startStatus"></span></div>
-          <div id="startArea"></div><button class="btn" id="returnSearch">返回选手找路</button>
+          <div id="startArea"></div>
+          <button id="forkToggle" class="btn" aria-pressed="false" title="开启后从起点正向演示，在每个岔路口暂停">演示岔路：关</button><button class="btn" id="returnSearch">返回选手找路</button>
+          <div id="forkPanel" hidden>
+            <b id="forkStatus" role="status"></b><div id="forkDetail"></div>
+            <div id="forkChoices"></div>
+            <button class="btn gold" id="forkBack" hidden></button>
+            <button class="btn" id="forkRoot" hidden>回到正解分岔点</button>
+          </div>
         </div>
         <div class="sec" id="paceSection">
           <div class="secH"><span class="d"></span><b>演示节奏</b></div>
@@ -472,7 +494,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
     <p>选手自行寻找两个端点。在立体图或面板上任选一面起步，按合并规则逐面前进，不可重复。即使起点选对，中途也有多处能连续走很多步的错路。走到死路可以撤回或重新选起点。走完 20 面即完成。</p>
-    <p>主持人点「演示答案」后可切换正向和反向回放。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
+    <p>主持人点「演示答案」后可切换正向和反向回放。开启「演示岔路」会从正向起点开始，遇到多个合法方向时暂停。蓝色为正解，橙色为岔路。点击「返回岔路口」可撤销分支并重新选择。切到反向回放会关闭岔路演示。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
     <p>「八视角挑战」中，从 108 张正交投影图里给 V1–V8 各选一张。图形保持机位原来的朝向，不旋转或翻转。8 项全部正确才算完成。可打印两页无答案图库。</p>
     <h3>一、载体与编码</h3>
     <ul>
@@ -498,6 +520,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 
 <div class="modalMask" id="demoConfirm"><div class="modal">
 <h2>展示本题答案？</h2><p>将显示起点、终点和完整线路，并结束当前试走。</p>
+<label><input type="checkbox" id="forkAtStart">演示岔路 · 遇到岔路口暂停，手动选方向</label>
 <div class="closeRow"><button class="btn" data-close="demoConfirm">继续找路</button><button class="btn gold" id="showDemo">演示答案</button></div>
 </div></div>
 <!-- ===== 配置 ===== -->
@@ -1494,6 +1517,10 @@ function refreshIcoStyle() {
     const past = order >= 0 && order < S.step, current = order >= 0 && order === S.step;
     m.color.setHex(past ? 0x9099a5 : current ? 0xffbc4d : 0x247eb1);
     m.opacity = past ? 0.55 : current ? 0.48 : 0.15;
+    if(S.forks && S.phase==='fork' && S.forks.options.includes(i)){
+      const correct=S.path.every((f,j)=>S.sol.path[j]===f)&&S.sol.path[S.path.length]===i;
+      m.color.setHex(correct?0x2aeaff:0xff7541);m.opacity=.72;
+    }
     const sp = labelSprites[i];
     sp.material.opacity = past ? 0.54 : 1;
     sp.material.color.setHex(past ? 0xc3ced9 : 0xffffff);
@@ -1523,7 +1550,7 @@ function updateScenePerFrame(dt) {
   }
   // 轨迹
   if (S.traj && S.startFace != null) {
-    const cnt = Math.min(trailMax, frameView && S.phase === "ready" ? S.traj.pts.length : frameTrailCount(S.viewK)); const pts = S.traj.pts;
+    const cnt = Math.min(trailMax, frameView && !S.forks && S.phase === "ready" ? S.traj.pts.length : frameTrailCount(S.viewK)); const pts = S.traj.pts;
     for (let i = 0; i < cnt; i++) { const p = pts[i].p; trailPos[i * 3] = p[0]; trailPos[i * 3 + 1] = p[1]; trailPos[i * 3 + 2] = p[2]; }
     trailGeo.setDrawRange(0, cnt); trailAttr.needsUpdate = true;
     trailLine.visible = cnt > 1; trailDots.visible = frameView ? cnt > 0 : cnt > 1;
@@ -1535,6 +1562,7 @@ function updateScenePerFrame(dt) {
 // 找路阶段只渲染选手已经走过的前缀，不把解题路径传给回放条或小窗。
 function beginSearch(){
   setTrailOnly(false);
+  resetForks();
   S.manual=true; S.reverse=false;
   S.replay={playing:false,restElapsed:null};
   S.path=[]; S.codes=[]; S.traj=null; S.startFace=null; S.step=-1; S.viewK=0;
@@ -1609,7 +1637,111 @@ function undoSearch(){
   S.traj=TRAJ.computeTrajectory(S.path);S.viewCache=null;
   updateStep();renderChoices();
 }
+// 互动演示每次只推演到下一个选择点，回退时从保留的前缀重建携带码和轨迹。
+function forkOptions(path,carry){
+  return G.ADJ[path.at(-1)].filter(f=>!path.includes(f)&&RULES.legal(carry,CODES[f]));
+}
+function resetForks(){
+  S.forks=null;
+  $("forkAtStart").checked=false;
+  $('forkToggle').setAttribute('aria-pressed','false');
+  $('forkToggle').textContent='演示岔路：关';
+  $('forkPanel').hidden=true;
+  $('forkChoices').replaceChildren();
+  $('rPlay').disabled=$('btnDemo').disabled=false;
+}
+function setForkSegment(prefix,position,playing){
+  const path=prefix.slice(), codes=[];
+  let carry=CODES[path[0]];
+  for(let i=0;i<path.length;i++){
+    if(i)carry=RULES.merge(carry,CODES[path[i]]);
+    codes.push(RULES.codeStr(carry));
+  }
+  let options=forkOptions(path,carry);
+  while(options.length===1){
+    const next=options[0];
+    carry=RULES.merge(carry,CODES[next]);
+    path.push(next);codes.push(RULES.codeStr(carry));
+    options=forkOptions(path,carry);
+  }
+  S.forks.options=options;
+  S.path=path;S.codes=codes;
+  S.traj=TRAJ.computeTrajectory(path);
+  S.viewK=clamp(position,0,path.length-1);
+  S.step=-1;S.phase=null;
+  S.replay={playing:playing&&S.viewK<path.length-1,restElapsed:null};
+  prevNow=performance.now();
+  buildViewCache();
+  updateReplayUI();
+}
+function startForks(){
+  prepareDemo(false);
+  S.forks={history:[],options:[]};
+  $('forkToggle').setAttribute('aria-pressed','true');
+  $('forkToggle').textContent='演示岔路：开';
+  $('forkPanel').hidden=false;
+  $('targetTxt').textContent='互动演示';
+  setForkSegment([S.startFace],0,true);
+}
+function chooseFork(face){
+  if(!S.forks || S.phase!=='fork' || !S.forks.options.includes(face))return;
+  S.forks.history.push(S.path.length);
+  setForkSegment(S.path.concat(face),S.path.length-1,true);
+}
+function backToFork(size){
+  if(!S.forks || !S.forks.history.includes(size))return;
+  S.forks.history=S.forks.history.filter(n=>n<size);
+  setForkSegment(S.path.slice(0,size),size-1,false);
+}
+function renderForks(){
+  const {history,options}=S.forks;
+  const k=S.step, atFork=S.phase==='fork', stopped=S.phase==='blocked';
+  const divergence=S.path.findIndex((f,i)=>f!==S.sol.path[i]);
+  const firstWrong=divergence>0 && history.includes(divergence);
+  const steps=firstWrong ? k+1-divergence : 0;
+  const where=`第 ${k+1} 面 · ${faceName(S.path[k])}`;
+  const msg=atFork ? where+' · 岔路口，请选择下一面' :
+    stopped ? where+' · 此路不通' : S.phase==='done' ? '路线完整 · 已走满 20 面' :
+    S.replay.playing ? '演示中 · 遇到岔路自动暂停' : '已暂停 · 可继续演示';
+  $('forkStatus').textContent=msg;
+  $('forkDetail').textContent=firstWrong ?
+    `从 ${faceName(S.path[divergence-1])} 偏离正解后已走 ${steps} 步`+(stopped?'，没有符合规则的未走相邻面。':'。') :
+    atFork ? '点击下方按钮或立体图中高亮的相邻面。' : '按正向合并规则试走。';
+  $('forkPanel').classList.toggle('dead',stopped);
+  $('forkChoices').innerHTML=atFork?options.map(f=>{
+    const correct=!firstWrong&&S.sol.path[k+1]===f;
+    const next=RULES.merge(RULES.parseCode(S.codes[k]),CODES[f]);
+    return `<button class="btn ${correct?'mainWay':'detour'}" data-next="${f}"><b>${faceName(f)} · ${correct?'正解':'岔路'}</b><small>${S.codes[k]} ⊕ ${CFG.codes[f]} = ${RULES.codeStr(next)}</small></button>`;
+  }).join(''):'';
+  const last=history.at(-1);
+  $('forkBack').hidden=!last;
+  $('forkBack').textContent=last?'↶ 返回岔路口 '+faceName(S.path[last-1]):'';
+  $('forkBack').onclick=()=>backToFork(last);
+  $('forkRoot').hidden=!firstWrong||last===divergence;
+  $('forkRoot').onclick=()=>backToFork(divergence);
+  $('route').innerHTML=S.path.slice(0,k+1).map((face,i)=>
+    `<button class="${i===k?'now':'past'}" data-step="${i}">${faceName(face)}</button>`).join('');
+  $('route').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>seek(i));
+  $('btnDemo').disabled=$('rPlay').disabled=atFork||stopped;
+  if(atFork||stopped)$('btnDemo').textContent=atFork?'请选择方向':'此路不通';
+}
+function bindForks(){
+  $('forkChoices').onclick=e=>{
+    const button=e.target.closest('button');
+    if(button)chooseFork(+button.dataset.next);
+  };
+  $('forkToggle').onclick=()=>{
+    if(!S.forks){startForks();return;}
+    const wrong=S.path.findIndex((f,i)=>f!==S.sol.path[i]);
+    const position=wrong<0?S.viewK:Math.min(S.viewK,wrong-1);
+    const resume=S.replay.playing||S.phase==='fork'||S.phase==='blocked';
+    prepareDemo(false);
+    seek(position);
+    if(resume)toggleDemo();
+  };
+}
 function bindSearch(){
+  bindForks();
   $('returnSearch').onclick=beginSearch;
   $('hostStart').innerHTML='<option value="">随机起点</option>'+G.F.map((_,i)=>`<option value="${i}">${faceName(i)}</option>`).join('');
   $('hostLevel').innerHTML=EXAMPLES.map((e,i)=>`<option value="${i}">${e.tier} · 岔路 ≥ ${PUZZLE.minSteps[i]} 步</option>`).join('');
@@ -1624,6 +1756,7 @@ function bindSearch(){
   };
   $('showDemo').onclick=()=>{
     closeModal('demoConfirm');
+    if($('forkAtStart').checked){startForks();return;}
     prepareDemo(false);
     toggleDemo();
   };
@@ -1631,6 +1764,8 @@ function bindSearch(){
 
 function prepareDemo(reverse) {
   setTrailOnly(false);
+  resetForks();
+  S.phase=null;
   S.manual=false;
   $('app').classList.remove('finding','solved');
   $('startHeading').textContent='演示方向';
@@ -1661,11 +1796,21 @@ function seek(k) {
   if(S.manual)return;
   S.replay.playing = false;
   S.replay.restElapsed = null;
+  if(S.forks){
+    const index=Math.floor(clamp(k,0,S.path.length-1));
+    S.forks.history=S.forks.history.filter(n=>n<=index);
+    setForkSegment(S.path.slice(0,index+1),k,false);
+    return;
+  }
   S.viewK = clamp(k, 0, 19);
   updateReplayUI();
 }
 function toggleDemo() {
   if(S.manual)return;
+  if(S.forks){
+    if(S.phase==='fork'||S.phase==='blocked') return;
+    if(S.phase==='done') return startForks();
+  }
   if (S.viewK >= 19) { S.viewK = 0; S.replay.restElapsed = null; }
   S.replay.playing = !S.replay.playing;
   prevNow = performance.now();
@@ -1692,6 +1837,10 @@ function updateStep() {
   renderLog();
 }
 function updateStageHint() {
+  if(S.forks && (S.phase==='fork'||S.phase==='blocked')){
+    $('stageHint').textContent=S.phase==='fork'?'岔路口 · 请选择下一面':'此路不通 · 可返回岔路口';
+    return;
+  }
   $('stageHint').textContent = frameView ? '轨迹与八个机位 · 拖动旋转 · 滚轮缩放' : (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
 }
 function setTrailOnly(on) {
@@ -1975,8 +2124,9 @@ function updateReplayUI() {
     return;
   }
   const n = S.traj ? S.traj.segs.length : 0;
-  const enabled = true;
-  const phase = S.replay.playing ? 'playing' : S.viewK >= n ? 'done' : S.viewK > 0 ? 'paused' : 'ready';
+  const enabled = n>0;
+  const phase = S.forks && S.viewK>=n && n<19 ? (S.forks.options.length?'fork':'blocked') : S.replay.playing ? 'playing' : S.viewK >= n ? 'done' : S.viewK > 0 ? 'paused' : 'ready';
+  const changed=phase!==S.phase || S.step!==Math.floor(S.viewK);
   if (phase !== S.phase) {
     S.phase = phase;
     $('btnDemo').textContent = {playing:'Ⅱ 暂停演示',done:'↻ 再演示一次',paused:'▶ 继续演示',ready:'▶ 开始演示'}[phase];
@@ -1985,8 +2135,9 @@ function updateReplayUI() {
     updateStageHint();
   }
   updateStep();
-  const sl = $('rSlider'); sl.max = n; sl.disabled = !enabled; sl.value = clamp(S.viewK, 0, n);
-  const kt = S.viewK.toFixed(1) + ' / ' + n + ' 步';
+  if(S.forks && changed) renderForks();
+  const sl = $('rSlider'); sl.max = 19; sl.disabled = !enabled; sl.value = clamp(S.viewK, 0, n);
+  const kt = S.viewK.toFixed(1) + ' / 19 步';
   if (kt !== lastKTxt) { lastKTxt = kt; $('rKtxt').textContent = kt; }
   const ic = S.replay.playing ? '⏸' : '▶';
   if (ic !== lastPlayIcon) { lastPlayIcon = ic; $('rPlay').textContent = ic; }
@@ -2118,6 +2269,7 @@ function bindEvents() {
 }
 function sceneFaceClick(face) {
   if(S.manual){walkFace(face);return;}
+  if(S.forks){chooseFork(face);return;}
   if (S.phase === 'ready' && S.ends.includes(face)) prepareDemo(face === S.ends[1]);
 }
 
