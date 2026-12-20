@@ -61,12 +61,12 @@ h2 svg {color:var(--gold);width:21px;height:21px}
   background:linear-gradient(135deg,#0b1929,#091524);border:1px solid #334e69;border-radius:22px;
   box-shadow:inset 0 3px 18px #020912b3,0 1px 0 #48719745;
 }
-.lamp {
+.lamp,.orb {
   border-radius:50%;background:radial-gradient(circle at 48% 65%,#344a60,#263b50 77%);
   box-shadow:inset 0 2px 5px #071525,0 1px 0 #45617d,inset 0 0 0 1px #1b3147;
   transition:background-color .2s,box-shadow .2s;
 }
-.lamp.on {
+.lamp.on,.orb.on {
   background:radial-gradient(circle at 44% 35%,#fff8d6 2%,#ffe5a5 36%,#ffc45c 74%,#eea447);
   box-shadow:0 0 9px #ffbc4fa6,0 0 23px #ee992555,inset 0 0 0 1px #ffe09f,inset 0 0 6px #fff9de;
 }
@@ -175,6 +175,33 @@ dialog b {color:var(--gold)}
   .record h2 svg {display:none}
 }
 @media(prefers-reduced-motion:reduce) {* {transition:none!important}}
+#board {position:relative}
+#board.playing > .lamp {visibility:hidden}
+#board > .lamp {transition:none}
+.motion,.motion svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.motion {isolation:isolate}
+.motion svg {z-index:1;overflow:visible}
+.orb {position:absolute;display:grid;place-items:center;transition:none;will-change:transform}
+.orb svg {position:static;width:60%;height:60%;stroke-width:3;stroke:#bcf9ff}
+.orb.on svg {stroke:#673c0c}
+.orb.moving {z-index:2;outline:1px solid #82edfa}
+.orb.moving.on {outline-color:#ffedb2}
+.motion .rail {fill:none;stroke:#65def7;stroke-linecap:round}
+.motion .tip {fill:none;stroke:#a1f4ff;stroke-linecap:round;stroke-linejoin:round}
+#controls .playing-key {border-color:var(--gold);background:#304052;opacity:1}
+#board.playing + .foot #status {color:#a1e9ff}
+#replay {font-size:13px;color:var(--gold);gap:5px;padding:5px 9px;border-radius:8px;border:1px solid #665d47}
+#replay:disabled {color:var(--muted);border-color:var(--line)}
+#replay:enabled:hover {background:#35445a}
+@media(max-width:800px){
+  .foot #litCount {display:none}
+  .foot {justify-content:space-between}
+  #replay {font-size:12px;padding:5px}
+}
+@media(max-width:420px){
+  #replay .long {display:none}
+  .foot {font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -216,7 +243,7 @@ dialog b {color:var(--gold)}
         <div class="row moves"><div id="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong id="count">0</strong> / 6 步</div>
       </div>
       <div id="board" class="board" role="img"></div>
-      <div class="foot row between"><span id="status" aria-live="polite"></span><span id="litCount"></span></div>
+      <div class="foot row between"><span id="status" aria-live="polite"></span><span id="litCount"></span><button id="replay" class="row" aria-label="慢放上一步" title="慢放上一步"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3.3 10a9 9 0 1 1 .6 6"/><path d="M10 8.5v7l5-3.5Z" fill="currentColor"/></svg><span>慢放<span class="long">上一步</span></span></button></div>
     </div>
     <div class="goal panel row between">
       <div class="goal-copy">
@@ -247,6 +274,7 @@ dialog b {color:var(--gold)}
   <div class="row between"><h2 id="guideTitle">玩法说明</h2><button id="close" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
   <p>按下一个按钮算一步。用 <b>6 步</b>让每盏灯都与目标一致，按钮可以重复使用。超过 6 步后仍可练习。</p>
   <p id="guideRules"></p>
+  <p>箭头指向灯的移动方向。镜像按从外到内的顺序演示。原地反转时，<b>＋</b> 表示亮起，<b>−</b> 表示熄灭。点「慢放」可重看上一步，不计步数。</p>
   <p>关闭「显示规则」可以自己推理。切换尺寸会保留各盘面的进度。「换一题」会替换当前尺寸的题目。</p>
   <p><b>1 – 6</b> 操作按钮　<b>Backspace</b> 撤销　<b>R</b> 重置</p>
 </dialog>
@@ -376,16 +404,163 @@ const number = i=>String(i+1).padStart(2,'0');
 let game;
 let reveal = true;
 
+// 使用实际按键映射生成轨迹。真实盘面保留操作结果，动画层依次展示每一步。
+const pending = [];
+let playing = null;
+let frameId;
+function stopMotion() {
+  cancelAnimationFrame(frameId);
+  pending.length=0;
+  playing=null;
+  $('board').querySelector('.motion')?.remove();
+  $('board').classList.remove('playing');
+  $('controls').querySelector('.playing-key')?.classList.remove('playing-key');
+}
+function motionStatus() {
+  const {index,reverse,slow}=playing;
+  const label=slow?'慢放':reverse?'撤销':'';
+  $('status').textContent=label+(reveal?game.rules[index].name:'按钮 '+number(index))+
+    (pending.length?' · 待播 '+pending.length:'');
+  $('controls').children[index].classList.add('playing-key');
+}
+function enqueue(move) {
+  if(playing?.slow) stopMotion();
+  pending.push(move);
+  if(!playing) playNext();
+  else motionStatus();
+}
+function playNext() {
+  playing=pending.shift();
+  const {index,before,after,reverse,slow}=playing;
+  const {n,rules}=game;
+  const rule=rules[index], mirror=index===2||index===3;
+  const board=$('board');
+  const layer=document.createElement('div');
+  layer.className='motion';
+  layer.setAttribute('aria-hidden','true');
+  const rect=board.getBoundingClientRect();
+  // 归一化到 1000 × 1000，横竖屏切换时轨迹和灯阵一起缩放。
+  const unit=1000/board.clientWidth;
+  const centers=[...board.querySelectorAll('.lamp')].map(el=>{
+    const box=el.getBoundingClientRect();
+    return {x:(box.left-rect.left-board.clientLeft+box.width/2)*unit,
+            y:(box.top-rect.top-board.clientTop+box.height/2)*unit};
+  });
+  const size=board.firstElementChild.getBoundingClientRect().width*unit;
+  const pitch=centers[1].x-centers[0].x;
+  const orbs=centers.map(({x,y},i)=>{
+    const orb=document.createElement('div');
+    orb.className='orb'+(before[i]==='1'?' on':'');
+    orb.style.cssText=`width:${size/10}%;height:${size/10}%;left:${(x-size/2)/10}%;top:${(y-size/2)/10}%`;
+    layer.append(orb);
+    return orb;
+  });
+  layer.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 1000 1000"></svg>');
+  const lines=layer.firstChild;
+  board.append(layer);
+  board.classList.add('playing');
+  motionStatus();
+
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&!slow;
+  const groups=mirror?Math.floor(n/2):1;
+  const duration=(slow?1.9:1)*(mirror?720:rule.flip?1000:1100);
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const ease=x=>x*x*(3-2*x);
+  const symbol=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+  let active=-1, tracks=[];
+  // 镜像时成对演示，从外向内交换。两条相反的弧线分开来回方向。
+  function showGroup(group) {
+    active=group;
+    lines.replaceChildren();
+    tracks=[];
+    rule.map.forEach((dest,source)=>{
+      if(dest===source) return;
+      const from=reverse?dest:source, to=reverse?source:dest;
+      const axis=index===2?from%n:Math.floor(from/n);
+      const order=mirror?Math.min(axis,n-1-axis):0;
+      const orb=orbs[from];
+      orb.classList.remove('moving');
+      orb.replaceChildren();
+      orb.style.transform='';
+      orb.classList.toggle('on',(order<group?after:before)[from]==='1');
+      if(order!==group) return;
+      const a=centers[from], b=centers[to];
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const bend=mirror?pitch*.25:0;
+      const bx=Math.sign(dy)*bend, by=-Math.sign(dx)*bend;
+      const midX=a.x+dx/2+bx,midY=a.y+dy/2+by;
+      const angle=Math.atan2(dy,dx)*180/Math.PI;
+      const arrow=Math.max(10,Math.min(24,pitch*.13));
+      lines.insertAdjacentHTML('beforeend',`
+        <path class="rail" stroke-width="${arrow*.31}" opacity=".75"
+          d="M${a.x} ${a.y} Q${a.x+dx/2+2*bx} ${a.y+dy/2+2*by} ${b.x} ${b.y}"/>
+        <path class="tip" stroke-width="${arrow*.36}" transform="translate(${midX} ${midY}) rotate(${angle})"
+          d="M${-arrow/2} ${-arrow*.65} L${arrow/3} 0 L${-arrow/2} ${arrow*.65}"/>`);
+      orb.classList.add('moving');
+      orb.innerHTML=symbol('M5 12h14m-6-6 6 6-6 6');
+      orb.firstChild.style.transform=`rotate(${angle}deg)`;
+      tracks.push({orb,dx,dy,bx,by});
+    });
+  }
+  function shift(group,p) {
+    if(group!==active) showGroup(group);
+    const t=reduced?0:ease(clamp((p-.16)/.68));
+    const strength=reduced?1:clamp(Math.min(p,1-p)/.16);
+    lines.style.opacity=strength;
+    for(const orb of orbs) orb.style.opacity=orb.classList.contains('moving')?1:1-.62*strength;
+    for(const {orb,dx,dy,bx,by} of tracks) {
+      const arc=4*t*(1-t);
+      const x=(dx*t+bx*arc)*100/size,y=(dy*t+by*arc)*100/size;
+      const scale=1-(mirror ? .51 : .34)*strength;
+      orb.style.transform=`translate(${x}%,${y}%) scale(${scale})`;
+      orb.firstChild.style.opacity=strength;
+    }
+  }
+  // 反转不发生位移。用从中心向外的光环标明亮起和熄灭。
+  function flip(p) {
+    for(const i of rule.flip) {
+      const orb=orbs[i], lit=after[i]==='1';
+      const dist=Math.hypot(i%n-(n-1)/2,Math.floor(i/n)-(n-1)/2);
+      const t=reduced ? .65 : clamp((p-.38*dist/((n-1)*Math.SQRT1_2))/.62);
+      const pulse=clamp(Math.min(t,reduced ? 1 : 1-p)*6);
+      if(!orb.firstChild) orb.innerHTML=symbol(lit?'M5 12h14M12 5v14':'M5 12h14');
+      orb.classList.toggle('on',(t<.34?before:after)[i]==='1');
+      orb.firstChild.style.opacity=t<.34?0:pulse;
+      orb.style.outline=`${pulse*1.5}px solid ${lit?'#ffdc89':'#80eaff'}`;
+      orb.style.transform=`scale(${reduced?1:1-.33*Math.sin(Math.PI*clamp(t/.68))})`;
+    }
+  }
+  let started;
+  function tick(now) {
+    started??=now;
+    const elapsed=(now-started)/duration;
+    if(elapsed>=groups) {
+      layer.remove();
+      board.classList.remove('playing');
+      $('controls').children[index].classList.remove('playing-key');
+      playing=null;
+      if(pending.length) playNext();
+      else render();
+      return;
+    }
+    if(rule.flip) flip(elapsed);
+    else shift(Math.floor(elapsed),elapsed%1);
+    frameId=requestAnimationFrame(tick);
+  }
+  frameId=requestAnimationFrame(tick);
+}
+
 function drawBoard(el, value) {
   const {n} = game;
-  if (el.childElementCount!==value.length) {
+  if (el.querySelectorAll('.lamp').length!==value.length) {
     el.replaceChildren(...[...value].map(()=>{
       const lamp=document.createElement('span');
+      lamp.className='lamp';
       lamp.setAttribute('aria-hidden','true');
       return lamp;
     }));
   }
-  [...el.children].forEach((lamp,i)=>lamp.className='lamp'+(value[i]==='1'?' on':''));
+  el.querySelectorAll('.lamp').forEach((lamp,i)=>lamp.className='lamp'+(value[i]==='1'?' on':''));
   const rows=Array.from({length:n},(_,r)=>`第${r+1}行 ${value.slice(r*n,(r+1)*n).replaceAll('1','亮').replaceAll('0','灭')}`);
   el.setAttribute('aria-label',`${n}×${n} 灯阵，`+rows.join('，'));
 }
@@ -402,6 +577,8 @@ function render() {
     : steps>=limit ? '可继续练习，或撤销重试' : `与目标相差 ${diff} 盏灯`;
   $('status').classList.toggle('win',won && steps<=limit);
   $('undo').disabled=!steps;
+  $('replay').disabled=!steps || pending.length>0;
+  if(playing) motionStatus();
   for(const b of $('controls').children) b.disabled=won;
   $('path').replaceChildren();
   if (!steps) $('path').textContent='尚未按键';
@@ -415,8 +592,10 @@ function render() {
 }
 function choose(index) {
   if (game.state===game.goal) return;
-  game.path.push({index,before:game.state});
-  game.state=game.rules[index].apply(game.state);
+  const before=game.state;
+  game.path.push({index,before});
+  game.state=game.rules[index].apply(before);
+  enqueue({index,before,after:game.state});
   render();
 }
 function showRules() {
@@ -442,6 +621,7 @@ function showRules() {
   render();
 }
 function selectSize(n) {
+  stopMotion();
   if (!games.has(n)) {
     const rules=buildRules(n), puzzle=defaultPuzzle(n,rules);
     games.set(n,{n,rules,...puzzle,state:puzzle.start,path:[]});
@@ -459,16 +639,28 @@ for(let n=3; n<=9; n++) {
   button.addEventListener('click',()=>selectSize(n));
   $('sizes').append(button);
 }
+$('replay').onclick=()=>{
+  const last=game.path.at(-1);
+  if(!last) return;
+  stopMotion();
+  enqueue({...last,after:game.state,slow:true});
+};
 $('shuffle').onclick=()=>{
+  stopMotion();
   const puzzle=newPuzzle(game.n,game.rules,game);
   Object.assign(game,puzzle,{state:puzzle.start,path:[]});
   drawBoard($('target'),game.goal);
   render();
 };
-$('reset').onclick=()=>{game.state=game.start;game.path=[];render()};
+$('reset').onclick=()=>{stopMotion();game.state=game.start;game.path=[];render()};
 $('undo').onclick=()=>{
   const last=game.path.pop();
-  if(last) {game.state=last.before;render()}
+  if(last) {
+    const before=game.state;
+    game.state=last.before;
+    enqueue({index:last.index,before,after:game.state,reverse:true});
+    render();
+  }
 };
 $('reveal').onclick=()=>{reveal=!reveal;showRules()};
 $('help').onclick=()=>$('guide').showModal();
