@@ -19,7 +19,7 @@ details{margin-top:15px;color:#bbd0e6;font-size:14px}summary{cursor:pointer}#mix
 @media(max-width:1100px){header,nav,.brand{justify-content:center}}
 @media(max-width:560px){.brand{width:100%;gap:7px}.brand strong{width:100%;text-align:center;font-size:19px}.brand label{margin:0}#song{font-size:14px;max-width:calc(100% - 40px);padding:7px 4px}nav{gap:3px}nav button{padding:6px 5px;font-size:14px}}
 </style>
-<main><header><div class="brand"><strong>琴弦迷阵</strong><label for="song">选曲</label><select id="song" autocomplete="off"><option value="prelude">G 小调前奏曲 · 阿什肯纳齐 · 82 星</option><option value="exodus" selected>出埃及记 · Xi Tian · 24 星</option><option value="river">星河回响 · 双钢琴 · 77 星</option></select></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>同色两行点选或拖动交换。轨道上方的亮点表示该处有音，双方都有音才亮星。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button id="guide" onclick="guide=!guide;this.classList.toggle('on',guide);starDraw()">位置参考线</button><button onclick="guide=false;$('guide').classList.remove('on');viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/exodus-featuring-piano-solo/1602190486?i=1602190491" target="_blank" rel="noopener">Xi Tian · Apple Music ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
+<main><header><div class="brand"><strong>琴弦迷阵</strong><label for="song">选曲</label><select id="song" autocomplete="off"><option value="prelude">G 小调前奏曲 · 阿什肯纳齐 · 59 星</option><option value="exodus" selected>出埃及记 · Xi Tian · 24 星</option><option value="river">星河回响 · 双钢琴 · 77 星</option></select></div><nav><button onclick="modeTo(0)">演奏成图</button><button onclick="starMode()">星图排序</button><button onclick="modeTo(2)">星图推理</button><button onclick="full()">全屏舞台</button></nav></header><div id="maprow"><small>同色两行点选或拖动交换。轨道上方的亮点表示该处有音，双方都有音才亮星。</small><div class="row"><button id="goal" onclick="viewStars(0)">目标星图</button><button id="mine" onclick="viewStars(1)">我的排布</button><button id="guide" onclick="guide=!guide;this.classList.toggle('on',guide);starDraw()">位置参考线</button><button onclick="guide=false;$('guide').classList.remove('on');viewStars(0);full()">纯星图全屏</button></div></div><article><div id="leftbank" class="bank"></div><div id="stage"><canvas width="2000" height="2000" id="art"></canvas><div id="mapname" hidden></div></div><div id="rightbank" class="bank"></div><aside><section id="content"></section><div class="foot"><a id="save">保存当前画面</a><a href="https://music.apple.com/us/album/exodus-featuring-piano-solo/1602190486?i=1602190491" target="_blank" rel="noopener">Xi Tian · Apple Music ↗</a></div></aside></article><div id="tools"><button onclick="startStar(true)">同时打乱</button><button id="back" onclick="order=stack.pop();refresh('已撤销。')">撤销</button><button onclick="order=initial.slice();stack=[];refresh('已恢复初始排列。')">重置</button><button class="primary" onclick="starCheck()">核对星图</button><span id="feedback" role="status"></span></div></main>
 <dialog id="midi" style="background:#0c1d30;color:white;border:1px solid #345471;border-radius:18px;width:min(96vw,1050px);padding:20px">
 <div class="row"><strong>MIDI 按键实测</strong><button style="margin-left:auto" onclick="document.getElementById('midi').close()">关闭</button></div>
 <p>按下开始画线，松开立即结束。同音重复按下会分段，延音踏板不延长线段。实测图按音高逐行显示，顶端为高音。仅读取本地数据，不改变独奏题面。</p>
@@ -29,11 +29,11 @@ details{margin-top:15px;color:#bbd0e6;font-size:14px}summary{cursor:pointer}#mix
 <script>
 const [begin,duration,pitch,events,path,P]=[36.51, 27.94, [90, 62, 83, 71, 85, 78, 86, 64, 69, 76, 74, 88, 60, 55, 40, 54, 47, 57, 45, 56, 61, 48, 59, 52], [[[1.4, 1.68], [1.68, 2.16], [8.03, 8.27], [8.27, 8.42], [8.42, 8.8], [8.8, 9.68]], [[0.0, 0.28], [0.28, 0.81], [1.05, 1.85], [8.8, 9.57], [9.57, 10.35], [10.35, 11.64], [11.89, 12.48], [16.58, 17.38], [20.08, 20.47]], [[0.0, 0.33], [3.38, 3.78], [3.78, 4.56], [4.56, 5.82], [6.48, 8.87], [9.58, 12.06], [13.45, 13.86], [13.86, 14.43], [15.79, 17.0], [23.21, 24.39], [24.39, 24.78], [24.78, 25.19]], [[0.0, 0.38], [3.39, 5.34], [6.48, 8.43], [9.59, 9.92], [9.92, 10.25], [10.25, 10.48], [10.48, 10.68], [10.68, 12.7], [13.46, 14.27], [15.8, 16.13], [16.13, 16.98], [25.95, 26.35], [26.35, 26.75], [26.75, 27.94]], [[24.58, 25.19]], [[1.4, 1.85], [8.03, 8.42], [8.42, 9.04], [9.04, 9.19], [9.19, 9.96], [9.96, 11.49], [18.91, 19.71], [25.37, 25.99]], [[0.28, 1.98], [15.01, 15.79]], [[18.13, 18.92], [20.47, 20.96], [20.96, 22.29]], [[12.68, 13.47], [16.96, 17.38], [18.13, 18.93], [26.55, 26.76]], [[1.83, 2.08], [2.08, 5.49], [5.71, 7.64], [7.64, 7.89], [7.89, 8.95], [20.47, 22.42], [22.42, 22.67], [22.67, 23.0], [23.0, 23.61], [25.17, 25.56], [25.56, 25.95], [25.95, 26.75], [26.75, 27.94]], [[0.28, 1.56], [11.45, 11.49], [15.01, 15.8], [20.08, 20.47], [25.75, 25.97]], [[1.83, 2.44], [2.44, 2.62], [2.62, 3.01], [3.01, 5.49], [5.7, 7.64], [7.64, 8.26], [8.26, 9.63], [24.38, 25.19]], [[15.01, 15.47]], [[7.26, 8.3], [17.74, 18.16], [18.52, 18.92], [21.26, 21.69], [22.04, 22.45], [22.83, 23.64], [27.54, 27.94]], [[1.83, 3.38], [3.38, 3.78], [3.78, 4.93], [4.93, 6.48], [6.48, 8.08], [20.47, 21.65], [21.65, 22.24], [26.75, 27.13], [27.13, 27.94]], [[0.0, 0.32], [0.67, 1.44], [1.44, 1.84], [8.42, 9.19], [9.19, 9.61], [9.97, 10.74], [10.74, 11.24], [11.51, 11.96], [12.29, 12.71], [16.19, 16.62], [16.96, 17.37]], [[2.22, 3.0], [3.0, 3.77], [3.77, 4.55], [4.55, 5.32], [5.32, 6.1], [6.1, 6.87], [6.87, 7.64], [7.64, 8.03], [8.03, 8.8], [8.8, 9.6], [11.12, 12.71], [15.8, 16.61], [16.96, 17.35], [20.86, 21.35], [21.35, 21.65], [21.65, 22.43], [22.43, 23.21], [23.21, 23.64], [27.14, 27.93], [27.93, 27.94]], [[13.07, 13.85], [13.85, 14.26], [19.31, 19.69], [19.69, 20.08], [20.08, 20.47]], [[14.24, 15.01], [15.01, 15.8], [23.61, 24.01], [24.01, 25.19]], [[2.61, 4.16], [4.16, 5.05], [5.71, 8.29]], [[24.39, 25.17], [25.17, 25.95], [25.95, 26.76]], [[17.35, 18.92]], [[0.0, 0.68], [9.58, 11.07], [11.47, 12.62], [16.19, 16.47], [16.47, 16.66]], [[4.55, 4.96], [5.33, 7.26], [7.26, 8.23], [14.63, 15.41], [15.41, 15.79], [20.47, 21.62], [21.65, 22.1], [22.43, 22.8], [24.0, 24.6], [24.78, 25.17], [25.17, 25.28], [25.56, 25.75], [25.75, 25.96], [26.35, 26.75]]], [3, 8, 10, 14, 15, 16, 17, 21, 1, 2, 4, 6, 9, 12, 19, 22, 5, 7, 11, 13, 0, 23, 18, 20], [1.33, 3.98, 5.32, 8.14, 10.62, 12.71, 15.68, 16.88, 20.11, 21.67, 24.6, 27.26, 1.77, 3.73, 6.21, 7.71, 10.16, 12.68, 15.17, 17.47, 19.67, 22.09, 24.97, 27.08]];
 const score={"40": [[183, 338], [338, 378], [378, 493], [493, 648], [648, 808], [2047, 2165], [2165, 2224], [2675, 2713], [2713, 2794]], "45": [[1424, 1501], [1501, 1580], [2361, 2401], [2401, 2519]], "47": [[222, 300], [300, 377], [377, 455], [455, 532], [532, 610], [610, 687], [687, 764], [764, 803], [803, 880], [880, 960], [1112, 1271], [1580, 1661], [1696, 1735], [2086, 2135], [2135, 2165], [2165, 2243], [2243, 2321], [2321, 2364], [2714, 2793], [2793, 2794]], "48": [[1735, 1892]], "50": [[1268, 1348], [1891, 1971]], "52": [[455, 496], [533, 726], [726, 823], [1463, 1541], [1541, 1579], [2047, 2162], [2165, 2210], [2243, 2280], [2400, 2460], [2478, 2517], [2517, 2528], [2556, 2575], [2575, 2596], [2635, 2675]], "54": [[0, 32], [67, 144], [144, 184], [842, 919], [919, 961], [997, 1074], [1074, 1124], [1151, 1196], [1229, 1271], [1619, 1662], [1696, 1737]], "55": [[726, 830], [1774, 1816], [1852, 1892], [2126, 2169], [2204, 2245], [2283, 2364], [2754, 2794]], "56": [[261, 416], [416, 505], [571, 829]], "57": [[1307, 1385], [1385, 1426], [1931, 1969], [1969, 2008], [2008, 2047]], "59": [[0, 68], [958, 1107], [1147, 1262], [1619, 1647], [1647, 1666]], "60": [[1501, 1547]], "61": [[2439, 2517], [2517, 2595], [2595, 2676]], "62": [[0, 28], [28, 81], [105, 185], [880, 957], [957, 1035], [1035, 1164], [1189, 1248], [1658, 1738], [2008, 2047]], "64": [[1813, 1892], [2047, 2096], [2096, 2229]], "66": [[68, 183], [1229, 1265], [1346, 1430], [1892, 1969], [1969, 2049]], "67": [[1735, 1815], [1852, 1895], [2283, 2358]], "69": [[1268, 1347], [1696, 1738], [1813, 1893], [2655, 2676]], "71": [[0, 38], [339, 534], [648, 843], [959, 992], [992, 1025], [1025, 1048], [1048, 1068], [1068, 1270], [1346, 1427], [1580, 1613], [1613, 1698], [2595, 2635], [2635, 2675], [2675, 2794]], "72": [[1424, 1503]], "73": [[2615, 2676]], "74": [[28, 156], [1145, 1149], [1501, 1580], [2008, 2047], [2575, 2597]], "76": [[183, 208], [208, 549], [571, 764], [764, 789], [789, 895], [2047, 2242], [2242, 2267], [2267, 2300], [2300, 2361], [2517, 2556], [2556, 2595], [2595, 2675], [2675, 2794]], "78": [[140, 185], [803, 842], [842, 904], [904, 919], [919, 996], [996, 1149], [1891, 1971], [2537, 2599]], "79": [[1735, 1774], [1774, 1892], [2282, 2367]], "81": [[1267, 1347], [1696, 1742], [1813, 1906], [2360, 2447], [2497, 2517], [2517, 2596]], "83": [[0, 33], [338, 378], [378, 456], [456, 582], [648, 887], [958, 1206], [1345, 1386], [1386, 1443], [1579, 1700], [2321, 2439], [2439, 2478], [2478, 2519]], "84": [[1423, 1503]], "85": [[2458, 2519]], "86": [[28, 198], [1501, 1579]], "88": [[183, 244], [244, 262], [262, 301], [301, 549], [570, 764], [764, 826], [826, 963], [2438, 2519]], "90": [[140, 168], [168, 216], [803, 827], [827, 842], [842, 880], [880, 968]]};
-const measure=27.94/12,spans=events.map(tr=>tr.map(([a,b])=>[a/measure,b/measure]));
-const lane=(s,k)=>P[(1-s)*12+k]/measure-.5,elapsed=()=>t*duration/12,local=s=>elapsed()-s*0.0,progress=s=>Math.min(12,Math.max(0,local(s)/measure));
+const measure=duration/12,spans=events.map(tr=>tr.map(([a,b])=>[a/measure,b/measure]));
+const lane=(s,k)=>P[(1-s)*12+k]/measure-.5,elapsed=()=>t*duration/12,progress=()=>t;
 const bits=events.map((tr,i)=>P.slice(i<12?0:12,i<12?12:24).reduce((mask,v,j)=>mask|(tr.some(([x,y])=>x<=v&&v<y)?1<<j:0),0));
 const music=new Audio("https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/04/5f/21/045f218e-efe0-2370-b6d9-0277f4031698/mzaf_8043498329399103321.plus.aac.ep.m4a");
-function shown(i,j){return progress(side(i))*measure>=P[side(i)*12+j%12]&&on(i,j)}
+function shown(i,j){return progress()*measure>=P[side(i)*12+j%12]&&on(i,j)}
 let guide=false;
 const shade=(s,j)=>j%2?['#31b6e8','#ed9435'][s]:colors[s];
 function segment(a,b,s,n,w){
@@ -76,9 +76,9 @@ function keys(s){
  const center=j=>(s?lane(1,j)+.5:11.5-lane(0,11-j))*unit;
  for(let j of R){
   let k=s?j:11-j,i=order[k+12*s],x=center(j),a=j?(x+center(j-1))/2:0,b=j<11?(x+center(j+1))/2:w;
-  let held=playing&&events[i].find(([l,h])=>l<=local(s)&&local(s)<h);
+  let held=playing&&events[i].find(([l,h])=>l<=elapsed()&&elapsed()<h);
   let fixed=mode===2&&path.slice(0,step).includes(i);
-  box(a+1,-83,b-a-2,80,3,mode?fixed?mint:'#142c46':held?(local(s)-held[0]<.065?'#acffdc':co):'#e6eff8');
+  box(a+1,-83,b-a-2,80,3,mode?fixed?mint:'#142c46':held?(elapsed()-held[0]<.065?'#acffdc':co):'#e6eff8');
   if(mode){text(nameOf(i),x,-44,20,fixed?'#071829':co);text(k+1,x,-107,16,co)}
   else{
    if([1,3,6,8,10].includes(pitch[i]%12))box(x-9,-83,18,44,4,held?'#246276':'#09192a');
@@ -103,13 +103,13 @@ function draw(){
    let i=order[s*12+k],lit=picked===s*12+k||mode===2&&i===path[step];
    let n=0;
    for(const [x,y] of spans[i]){
-    if(x>=progress(s))break;
-    const p=point(s,k,x-.5),q=point(s,k,Math.min(y,progress(s))-.5);
+    if(x>=progress())break;
+    const p=point(s,k,x-.5),q=point(s,k,Math.min(y,progress())-.5);
     segment(p,q,s,n++,lit?12:8);
-    if(playing&&progress(s)<y)dot(q,3.5,'white')
+    if(playing&&progress()<y)dot(q,3.5,'white')
    }
   }
-  if(playing&&progress(s)>0&&progress(s)<12)line(point(s,-.5,progress(s)-.5),point(s,11.5,progress(s)-.5),colors[s]+'8a',2);
+  if(playing&&progress()>0&&progress()<12)line(point(s,-.5,progress()-.5),point(s,11.5,progress()-.5),colors[s]+'8a',2);
   keys(s)
  }
  let {hit}=result();
@@ -120,7 +120,7 @@ function draw(){
  text(mode?'位置由上往下编号':'逐音时值 · 原速',147,885,21,'#eaf5ff');
  text(mode?'红线为当前待解的位置':'蓝、金实线相交亮星',147,923,16,'#9fbad2');
  text(hit.length+' 个交点',858,891,26,mint);text(mode?'目标星图':elapsed().toFixed(1)+' / 27.94 秒',858,927,16,'#a8bfd6');
- if(!mode){keyboard();$('hit').textContent=hit.length;$('beat').textContent=sum(events.map((tr,i)=>tr.filter(([a])=>a<progress(side(i))*measure).length));$('slider').value=t}
+ if(!mode){keyboard();$('hit').textContent=hit.length;$('beat').textContent=sum(events.map((tr,i)=>tr.filter(([a])=>a<progress()*measure).length));$('slider').value=t}
 }
 function halt(){cancelAnimationFrame(frame);music.pause();playing=false}
 function sync(){
@@ -208,7 +208,7 @@ function viewStars(v){
  $('mapname').textContent=v?'当前排布  ·  双声部叠加':'目标星图  ·  只显示原始交点'
 }
 function tiles(s){
- let html='<div class="railhead">'+(s?'低音区  ↙':'高音区  ↘')+'<small>0 至 11.6 秒 →</small></div>';
+ let html='<div class="railhead">'+(s?'低音区  ↙':'高音区  ↘')+'<small>0 至 27.94 秒 →</small></div>';
  for(let k of R){
   const slot=s*12+k,i=order[slot];
   let svg='';
@@ -345,7 +345,7 @@ songMenu.onchange=()=>{
  const dest=songMenu.value;
  if(dest===currentSong)return;
  const url=new URL(dest==='river'?'./':dest+'/',songBase);
- url.search='?v=hold2';
+ url.search='?v=sync3';
  url.hash=mode===3?'stars':mode===2?'solve':mode===1?'stars':'';
  if(playing){halt();$('play').textContent='继续演奏';draw()}
  songMenu.value=currentSong;
