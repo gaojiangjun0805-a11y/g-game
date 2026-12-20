@@ -355,6 +355,20 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 }
 @media(max-width:1190px){.brand .sub,.brand .rs,.hstat .chip{display:none}}
 @media(max-width:850px){header{height:auto;flex-basis:auto;flex-wrap:wrap;padding:5px}.hstat{flex-wrap:wrap;justify-content:center}.brand{display:none}}
+#faceChoices{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+#faceChoices.neighbors{grid-template-columns:repeat(3,1fr)}
+#faceChoices button{padding:7px 0;border:1px solid #28506a;background:#102b40;color:var(--cyan);border-radius:8px;font:700 16px var(--mono)}
+#faceChoices small{display:block;color:#a5bdcf;font:11px var(--mono);margin-bottom:3px}
+#faceChoices button:hover:enabled{border-color:var(--gold);color:var(--gold)}
+#faceChoices button:disabled{opacity:.4;cursor:default}
+#startArea .blocked{color:#ffad96}
+.finding #replayBar,.finding:not(.solved) #btnFrame,.finding:not(.solved) #views canvas,.finding #returnSearch,.finding #paceSection,.finding #routeSection:has(#route:empty){display:none}
+.finding:not(.solved) .vw .lab{padding:10px 6px}
+#route button:disabled{cursor:default}
+.hostSetup{padding:14px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.hostSetup .row{flex-wrap:wrap}
+.hostSetup option{background:#102335}
+#returnSearch{margin-top:10px}
 </style>
 </head>
 <body>
@@ -363,7 +377,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
     <div class="brand">
       <span class="logo">◈</span>
       <b>追风捕影</b>
-      <span class="sub">立体线路演示</span>
+      <span class="sub">立体线路推理</span>
       <span class="rs" id="rsTag">ZFY-DUO-v2.0</span>
     </div>
     <div class="hstat">
@@ -371,9 +385,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <div class="chip">携带码 <b id="carryTxt">—</b></div>
       <select class="btn" id="exSel" title="难度分级例题（每档均已校验唯一解）"></select>
       <button class="btn" id="btnRules">规则</button>
-      <button class="btn primary" id="btnDemo">▶ 开始演示</button>
+      <button class="btn primary" id="btnDemo">演示答案</button>
       <button class="btn gold" id="btnChallenge">八视角挑战</button>
-      <button class="btn" id="btnCfg">配置</button>
+      <button class="btn" id="btnCfg">出题设置</button>
       <button class="btn" id="btnNew">换一题</button>
       <button class="btn" id="btnReset">重置</button>
     </div>
@@ -403,10 +417,10 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
     <aside id="console">
       <div class="tabPane active" id="tabA">
         <div class="sec">
-          <div class="secH"><span class="d"></span><b>选择出发端</b><span id="startStatus"></span></div>
-          <div id="startArea"></div>
+          <div class="secH"><span class="d"></span><b id="startHeading">自由选择起点</b><span id="startStatus"></span></div>
+          <div id="startArea"></div><button class="btn" id="returnSearch">返回选手找路</button>
         </div>
-        <div class="sec">
+        <div class="sec" id="paceSection">
           <div class="secH"><span class="d"></span><b>演示节奏</b></div>
           <div class="pace">
             <label for="speed">翻折速度</label><input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"><output id="speedOut" for="speed"></output>
@@ -421,7 +435,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
           </div>
           <div class="progWrap" id="progWrap"></div>
         </div>
-        <div class="sec"><div class="secH"><span class="d"></span><b>翻折路线</b><div class="legend"><span style="--swatch:#95a2b1">已走</span><span style="--swatch:var(--gold)">当前</span><span style="--swatch:#3c9dce">未走</span></div></div><div id="route"></div></div>
+        <div class="sec" id="routeSection"><div class="secH"><span class="d"></span><b>翻折路线</b><div class="legend"><span style="--swatch:#95a2b1">已走</span><span style="--swatch:var(--gold)">当前</span><span style="--swatch:#3c9dce">未走</span></div></div><div id="route"></div></div>
         <div class="sec">
           <div class="secH"><span class="d"></span><b>合成记录</b><span class="grow"></span>
             <button class="btn" id="btnCopyLog" style="padding:3px 9px;font-size:11px">复制日志</button>
@@ -457,7 +471,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 <div class="modalMask" id="rulesModal">
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
-    <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
+    <p>选手自行寻找两个端点。在立体图或面板上任选一面起步，按合并规则逐面前进，不可重复。走到死路可以撤回或重新选起点。走完 20 面即完成。</p>
+    <p>主持人点「演示答案」后可切换正向和反向回放。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
     <p>「八视角挑战」中，从 108 张正交投影图里给 V1–V8 各选一张。图形保持机位原来的朝向，不旋转或翻转。8 项全部正确才算完成。可打印两页无答案图库。</p>
     <h3>一、载体与编码</h3>
     <ul>
@@ -466,7 +481,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <li>每个三角面 = 一枚代码：字母 <code>A / B / C / D / E</code> + 数字 <code>0–9</code>（如 <code>B7</code>）。</li>
       <li>移动方式：<b>单面翻折</b>——起点面是一块刚性三角折片；每一步只把这块折片沿「当前面与下一面的公共边」翻折过去，翻完与下一个面完全重合，折片重心随之从当前面心划弧落到下一面心。</li>
     </ul>
-    <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。每题固定两个端点，可从任一端出发，另一端必须最后到达。正走和倒走共用同一条线路。</p>
+    <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。每题从全部 20 个起点搜索，只有一个起点能按正向合并规则走完，反向演示按同一条路线倒放。</p>
     <p>正向按面码依次合并，反向沿同一路线逐步还原正向的携带码。</p>
     <h3>二、通行校验与合并演算</h3>
     <p>每次只能翻到<b>共边且未走过</b>的三角面。用当前金色携带码与目标面码比较，<b>字母或数字至少有一项相同</b>才可通行。合成后，用新携带码判断下一步。</p>
@@ -481,10 +496,20 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   </div>
 </div>
 
+<div class="modalMask" id="demoConfirm"><div class="modal">
+<h2>展示本题答案？</h2><p>将显示起点、终点和完整线路，并结束当前试走。</p>
+<div class="closeRow"><button class="btn" data-close="demoConfirm">继续找路</button><button class="btn gold" id="showDemo">演示答案</button></div>
+</div></div>
 <!-- ===== 配置 ===== -->
 <div class="modalMask" id="cfgModal">
   <div class="modal">
-    <h2>演示配置 <small>编码表与字母映射</small></h2>
+    <h2>主持人出题</h2>
+    <div class="hostSetup">
+      <h3>线路干扰难度</h3>
+      <p>面数表示从错误起点出发，最长一条岔路能走到第几面，含出发面。所有错误路线都会在走满 20 面前中断。</p>
+      <div class="row"><select class="btn" id="hostLevel" aria-label="线路干扰难度"></select><select class="btn" id="hostStart" aria-label="指定正确起点"></select><button class="btn primary" id="hostGenerate">生成新题</button></div>
+    </div>
+    <h3>手动配置</h3>
     <p class="hint">修改 JSON 后点「应用并重开」。配置项：<code>seed</code> 题号种子、<code>codes</code> 20 个面的编码（F00→F19 顺序，格式 A0–E9）、<code>letterMode</code> 字母映射（<code>cyclic</code> 默认：按示例 D3+A3=E3、E3+C3=C3，即 A=1..D=4、E≡0 循环相加；<code>zero</code>：字面 A=0..E=4）。</p>
     <textarea id="cfgText" spellcheck="false"></textarea>
     <div class="stat" id="cfgStat"></div>
@@ -764,7 +789,7 @@ const GAL = (function () {
     return poly.map(p => [(p[0] - cx) * s, (p[1] - cy) * s]);
   }
   const visDist = (A, B) => TRAJ.shapeDist(normPoly(A), normPoly(B)).rms;
-  function randHamilton(rng, cap = 60000) {
+  function randHamilton(rng, cap = 60000, start = null) {
     const visited = new Uint8Array(20), path = []; let steps = 0;
     function rec(cur) {
       steps++; if (path.length === 20) return true; if (steps > cap) return false;
@@ -773,7 +798,7 @@ const GAL = (function () {
       for (const nx of opts) { visited[nx] = 1; path.push(nx); if (rec(nx)) return true; path.pop(); visited[nx] = 0; if (steps > cap) return false; }
       return false;
     }
-    const s = Math.floor(rng() * 20); visited[s] = 1; path.push(s); if (!rec(s)) return null; return path;
+    const s = start ?? Math.floor(rng() * 20); visited[s] = 1; path.push(s); if (!rec(s)) return null; return path;
   }
   // 按投影覆盖的像素去重，不区分折片走线的先后顺序。
   function footprint(poly) {
@@ -878,21 +903,23 @@ const PUZZLE = (function () {
     };
   }
   // 从所有起点验解，限制能随意起步的面数，同时保留需要推理的岔路。
-  function pick(seed) {
+  const bands=[[3,5],[6,9],[10,13],[14,17],[19,19]];
+  function pick(seed,level=2,start=null) {
+    const [lo,hi]=bands[level];
     const rng = makeRng(seed);
     for (let t = 0; t < 500; t++) {
-      const path = GAL.randHamilton(rng);
+      const path = GAL.randHamilton(rng,60000,start);
       if (!path) continue;
       const codes = buildAlong(rng, path);
       if (!codes) continue;
       const m = metrics(codes);
-      if (m.total !== 1 || m.aborted || m.wrongWithStep > 11) continue;
-      if (m.maxWrongDepth >= 8 && m.maxWrongDepth <= 15 && m.branchSteps >= 2 && GAL.distinctViews(m.path))
+      if (m.total !== 1 || m.aborted || m.wrongWithStep > 12) continue;
+      if (m.maxWrongDepth >= lo && m.maxWrongDepth <= hi && m.branchSteps >= Math.min(level,2) && GAL.distinctViews(m.path))
         return { codes: codes.map(RULES.codeStr), targetCam: Math.floor(rng() * 8), seed };
     }
     return null;
   }
-  return { pick, metrics, buildAlong };
+  return { pick, metrics, buildAlong, bands };
 })();
 
 /* ---------- 5b. 难度分级预设例题（全部唯一解；默认 = 困难档） ---------- */
@@ -1228,7 +1255,7 @@ function refreshIcoStyle() {
   for (let i = 0; i < 20; i++) {
     const m = faceMats[i];
     const order = S.path.indexOf(i);
-    const past = order < S.step, current = order === S.step;
+    const past = order >= 0 && order < S.step, current = order >= 0 && order === S.step;
     m.color.setHex(past ? 0x9099a5 : current ? 0xffbc4d : 0x247eb1);
     m.opacity = past ? 0.55 : current ? 0.48 : 0.15;
     const sp = labelSprites[i];
@@ -1251,7 +1278,7 @@ function updateScenePerFrame(dt) {
     labelSprites[i].visible = (n[0] * vx + n[1] * vy + n[2] * vz) / vlen > 0.08;
   }
   // 金色携带码跟随折片重心，镜头转到背面时也能读到。
-  if (!frameView) {
+  if (!frameView && S.startFace != null) {
     camera3.updateMatrixWorld();
     const p = markerGroup.getWorldPosition(new THREE.Vector3()).project(camera3);
     const x = (p.x + 1) * glCanvas.clientWidth / 2, y = (1 - p.y) * glCanvas.clientHeight / 2;
@@ -1269,8 +1296,105 @@ function updateScenePerFrame(dt) {
 }
 
 // 同一条时间轴驱动翻折、携带码、路线和投影。反向按正向记录逆序还原。
+// 找路阶段只渲染选手已经走过的前缀，不把解题路径传给回放条或小窗。
+function beginSearch(){
+  setTrailOnly(false);
+  S.manual=true; S.reverse=false;
+  S.replay={playing:false,restElapsed:null};
+  S.path=[]; S.codes=[]; S.traj=null; S.startFace=null; S.step=-1; S.viewK=0;
+  S.phase='finding'; S.viewCache=null;
+  $('app').classList.add('finding');
+  $('startHeading').textContent='自由选择起点';
+  $('btnDemo').textContent='演示答案';
+  $('btnDemo').disabled=false;
+  $('walkSec').style.display='none';
+  $('liveCode').hidden=true;
+  $('targetTxt').textContent='起终点待找';
+  $('stageHint').textContent='任选一个三角面出发 · 拖动旋转';
+  $('progTxt').textContent='0/20'; $('carryTxt').textContent='—';
+  $('carryBig').textContent='—'; $('carryMeta').textContent='';
+  $('route').replaceChildren(); $('progWrap').replaceChildren();
+  S.logs=[];renderLog();
+  flapGroup.visible=false;trailGeo.setDrawRange(0,0);
+  refreshCodeLabels(); refreshIcoStyle();
+  renderChoices();
+}
+function renderChoices(){
+  const n=S.path.length, cur=S.path[n-1];
+  const choices=n?G.ADJ[cur]:G.F.map((_,i)=>i);
+  const available=choices.filter(f=>!S.path.includes(f));
+  const dead=n>0&&n<20&&!available.some(f=>RULES.legal(RULES.parseCode(S.codes[n-1]),CODES[f]));
+  const complete=n===20;
+  $('app').classList.toggle('solved',complete);
+  S.phase=complete?'solved':dead?'deadEnd':'finding';
+  $('startHeading').textContent=complete?'已走完全部 20 面':n?'选择下一面':'自由选择起点';
+  const msg=complete?'已找到唯一完整路线！可以查看轨迹或进入八视角挑战。':
+    dead?'此路不通。没有可合并的未走相邻面，可撤回或重选起点。':
+    n?'从共边的面中选择，字母或数字至少有一项与携带码相同。':
+    '从任意面开始，不重复地走完 20 面。只有一条路线能走通。';
+  $('startArea').innerHTML=`<div class="hint ${dead?'blocked':''}" role="status">${msg}</div>
+    <div id="faceChoices" class="${n?'neighbors':''}">${complete?'':choices.map(f=>
+      `<button data-face="${f}" ${S.path.includes(f)?'disabled':''}><small>${faceName(f)}</small>${CFG.codes[f]}</button>`).join('')}</div>
+    <div class="row"><button id="backStep" class="btn" ${n?'':'disabled'}>↶ 撤回一步</button><button id="restartPath" class="btn" ${n?'':'disabled'}>重选起点</button></div>`;
+  $('backStep').onclick=undoSearch;
+  $('restartPath').onclick=beginSearch;
+  $('faceChoices').querySelectorAll('button').forEach(b=>b.onclick=()=>walkFace(+b.dataset.face));
+  $('route').innerHTML=S.path.map((f,i)=>`<button class="${i===n-1?'now':'past'}" disabled>${faceName(f)}</button>`).join('');
+  $('targetTxt').textContent=n?faceName(S.startFace)+' → '+(complete?faceName(cur):'待找'):'起终点待找';
+  $('stageHint').textContent=complete?'完整路线 · 20/20':dead?'此路不通 · 可撤回':n?'已走 '+n+'/20 面 · 请选择相邻面':'任选一个三角面出发 · 拖动旋转';
+  if(complete)buildViewCache();
+}
+function walkFace(face){
+  if(!S.manual||S.replay.playing||frameView||S.path.length===20)return;
+  const n=S.path.length;
+  let result=CODES[face];
+  if(n){
+    if(S.path.includes(face))return toast('这个面已经走过了','bad',1400);
+    if(!G.ADJ[S.path[n-1]].includes(face))return toast('只能翻到共边的三角面','bad',1400);
+    result=RULES.merge(RULES.parseCode(S.codes[n-1]),result);
+    if(!result)return toast(S.codes[n-1]+' 与 '+CFG.codes[face]+' 没有相同项，不能通行','bad',1600);
+  }else{
+    S.startFace=face;setFlapFace(face);flapGroup.visible=true;
+    $('liveCode').hidden=false;$('walkSec').style.display='';
+  }
+  S.path.push(face);S.codes.push(RULES.codeStr(result));
+  S.traj=TRAJ.computeTrajectory(S.path);
+  if(n){
+    S.replay.playing=true;prevNow=performance.now();
+    $('faceChoices').querySelectorAll('button').forEach(b=>b.disabled=true);
+  }else{updateStep();renderChoices();}
+}
+function undoSearch(){
+  if(!S.path.length)return;
+  if(S.path.length===1)return beginSearch();
+  setTrailOnly(false);
+  S.replay.playing=false;S.replay.restElapsed=null;
+  S.path.pop();S.codes.pop();S.viewK=S.path.length-1;S.step=-1;
+  S.traj=TRAJ.computeTrajectory(S.path);S.viewCache=null;
+  updateStep();renderChoices();
+}
+function bindSearch(){
+  $('returnSearch').onclick=beginSearch;
+  $('hostStart').innerHTML='<option value="">随机起点</option>'+G.F.map((_,i)=>`<option value="${i}">${faceName(i)}</option>`).join('');
+  $('hostLevel').innerHTML=EXAMPLES.map((e,i)=>`<option value="${i}">${e.tier} · ${PUZZLE.bands[i].join('–').replace('19–19','19')} 面</option>`).join('');
+  $('hostGenerate').onclick=()=>{
+    const start=$('hostStart').value;
+    newQuestion(+$('hostLevel').value,start===''?null:+start);
+  };
+  $('showDemo').onclick=()=>{
+    closeModal('demoConfirm');
+    prepareDemo(false);
+    toggleDemo();
+  };
+}
+
 function prepareDemo(reverse) {
   setTrailOnly(false);
+  S.manual=false;
+  $('app').classList.remove('finding','solved');
+  $('startHeading').textContent='演示方向';
+  $('walkSec').style.display='';
+  $('liveCode').hidden=false;
   S.reverse = reverse;
   S.path = S.sol.path.slice();
   S.codes = [];
@@ -1293,12 +1417,14 @@ function prepareDemo(reverse) {
   buildViewCache(); refreshCodeLabels(); updateReplayUI();
 }
 function seek(k) {
+  if(S.manual)return;
   S.replay.playing = false;
   S.replay.restElapsed = null;
   S.viewK = clamp(k, 0, 19);
   updateReplayUI();
 }
 function toggleDemo() {
+  if(S.manual)return;
   if (S.viewK >= 19) { S.viewK = 0; S.replay.restElapsed = null; }
   S.replay.playing = !S.replay.playing;
   prevNow = performance.now();
@@ -1319,7 +1445,7 @@ function updateStep() {
   $('carryTxt').textContent = $('carryBig').textContent = $('liveCode').textContent = S.codes[k];
   $('progTxt').textContent = (k+1) + '/20';
   $('carryMeta').innerHTML = faceName(S.path[k]) + ' · 第 ' + (k+1) + ' 面<br>' + equation(k);
-  $('progWrap').innerHTML = S.path.map((_,i) => `<i class="${i<k?'on':i===k?'now':''}"></i>`).join('');
+  $('progWrap').innerHTML = G.F.map((_,i) => `<i class="${i<k?'on':i===k?'now':''}"></i>`).join('');
   $('route').querySelectorAll('button').forEach((b,i) => b.className = i<k?'past':i===k?'now':'');
   S.logs = S.path.slice(0,k+1).map((f,i) => ({ t:faceName(f), text:equation(i), kind:i===k?'ok':'inf' }));
   renderLog();
@@ -1328,7 +1454,7 @@ function updateStageHint() {
   $('stageHint').textContent = frameView ? '轨迹与八个机位 · 拖动旋转 · 滚轮缩放' : (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
 }
 function setTrailOnly(on) {
-  if (on === !!frameView) return;
+  if (on === !!frameView || (on && S.manual && S.phase!=='solved')) return;
   if (on) {
     frameView = { theta: camTheta, phi: camPhi, distance: camDist };
     camDist = 6.4;
@@ -1339,7 +1465,7 @@ function setTrailOnly(on) {
     camDist = frameView.distance;
     frameView = null;
   }
-  icoObj.visible = flapGroup.visible = !on;
+  icoObj.visible = !on; flapGroup.visible = !on && S.startFace!=null;
   cageEdges.material.opacity = on ? 0.84 : 0.30;
   cageEdges.material.color.setHex(on ? 0x58b9dd : 0x3a86b0);
   trailDots.material.size = on ? 0.075 : 0.055;
@@ -1348,7 +1474,7 @@ function setTrailOnly(on) {
   $('btnFrame').setAttribute('aria-pressed', String(on));
   resizeGL();
   updateReplayUI();
-  updateStageHint();
+  if (!S.manual) updateStageHint();
 }
 
 // 图号由题号和固定正向路线生成，切换方向或返回演示不改变图号。
@@ -1368,7 +1494,7 @@ function enterMatch() {
     $('matchGrid').innerHTML=cards.map((c,i)=>`<button class="matchCard" data-index="${i}"><i>${cardNo(i)}</i><em></em>${projectionSVG(c.poly)}</button>`).join('');
     $('matchGrid').scrollTop=0;
   }
-  S.replay.playing=false;
+  if (!S.manual) S.replay.playing=false;
   updateReplayUI();
   $('matchTitle').textContent=`题号 ${S.seed}　·　108 张投影图，含 100 张干扰图`;
   $('challenge').hidden=false;
@@ -1452,6 +1578,7 @@ function bindMatch(){
   window.addEventListener('afterprint',()=>{document.body.classList.remove('printMatch');$('matchPrint').replaceChildren();});
 }
 
+let levelIndex=2;
 function freshState() {
   match=null;
   setTrailOnly(false);
@@ -1462,24 +1589,28 @@ function freshState() {
   $('seedTxt').textContent = S.seed;
   $('walkSec').style.display = '';
   targetLineObj.visible = false;
-  prepareDemo(false);
+  beginSearch();
   syncExSel();
 }
-function resetQuestion() { prepareDemo(S.reverse); }
+function resetQuestion() { beginSearch(); }
 
-function newQuestion() {
+function newQuestion(level=levelIndex,start=null) {
   let seed = (CFG.seed + 104729) % 2147483647;
   let p = null;
-  for (let k = 0; k < 6 && !p; k++) { p = PUZZLE.pick(seed); if (!p) seed = (seed + 15485863) % 2147483647; }
+  for (let k = 0; k < 6 && !p; k++) { p = PUZZLE.pick(seed,level,start); if (!p) seed = (seed + 15485863) % 2147483647; }
   if (!p) { toast('出题失败，请再试一次', 'bad'); return; }
+  levelIndex=level;
+  closeModal('cfgModal');
+  $('hostStart').value='';
   CFG.seed = p.seed; CFG.codes = p.codes; CFG.targetCam = p.targetCam;
   CODES = CFG.codes.map(RULES.parseCode);
   freshState();
-  toast('已更换线路', 'gold', 1200);
+  toast('已生成'+EXAMPLES[levelIndex].tier+'线路 · 起终点已隐藏', 'gold', 1600);
 }
 
 function loadExample(i) {
   const e = EXAMPLES[i]; if (!e) return;
+  levelIndex=i;
   CFG.seed = e.seed; CFG.targetCam = e.targetCam; CFG.codes = exampleCodes(e);
   CODES = CFG.codes.map(RULES.parseCode);
   freshState();
@@ -1488,6 +1619,7 @@ function loadExample(i) {
 function syncExSel() {
   const sel = $('exSel'); if (!sel) return;
   let hit = -1; EXAMPLES.forEach((e, i) => { if (e.seed === CFG.seed) hit = i; });
+  sel.options[0].textContent=EXAMPLES[levelIndex].tier+' · 新题';
   sel.value = hit >= 0 ? String(hit) : '';
   sel.classList.toggle('custom', hit < 0);
 }
@@ -1590,6 +1722,13 @@ function drawViewsFrame() {
 /* 回放条 */
 let lastKTxt = '', lastPlayIcon = '';
 function updateReplayUI() {
+  if(S.manual){
+    if(S.path.length && S.step!==Math.floor(S.viewK)){
+      updateStep();
+      if(!S.replay.playing) renderChoices();
+    }
+    return;
+  }
   const n = S.traj ? S.traj.segs.length : 0;
   const enabled = true;
   const phase = S.replay.playing ? 'playing' : S.viewK >= n ? 'done' : S.viewK > 0 ? 'paused' : 'ready';
@@ -1661,6 +1800,7 @@ function bindPace() {
   sync();
 }
 function bindEvents() {
+  bindSearch();
   bindMatch();
   bindPace();
   $('btnFrame').onclick = () => setTrailOnly(!frameView);
@@ -1699,8 +1839,9 @@ function bindEvents() {
     $('letterRule').textContent = '数字保留，字母数值相加后取模 5。' + (zero ? '自定义零基模式：A=0、B=1、C=2、D=3、E=4' : 'A=1、B=2、C=3、D=4、E=5（余数 0 对应 E）');
     $('letterExample').textContent = zero ? 'A1 ⊕ B1 = B1（0+1=1）' : 'A1 ⊕ B1 = C1（1+2=3）';
     $('rulesRid').textContent = CFG.rulesetId; openModal('rulesModal'); };
-  $('btnDemo').onclick = toggleDemo;
+  $('btnDemo').onclick = () => S.manual ? openModal('demoConfirm') : toggleDemo();
   $('btnCfg').onclick = () => {
+    $('hostLevel').value=String(levelIndex);$('hostStart').value='';
     $('cfgText').value = JSON.stringify({ seed: CFG.seed, letterMode: CFG.letterMode, codes: CFG.codes }, null, 2);
     $('cfgStat').textContent = ''; openModal('cfgModal');
   };
@@ -1727,6 +1868,7 @@ function bindEvents() {
   if (window.ResizeObserver) new ResizeObserver(() => resizeGL()).observe($('stage'));
 }
 function sceneFaceClick(face) {
+  if(S.manual){walkFace(face);return;}
   if (S.phase === 'ready' && S.ends.includes(face)) prepareDemo(face === S.ends[1]);
 }
 
@@ -1785,14 +1927,14 @@ function geomInfo() {
 window.ZFY_DUO = {
   get rulesetId() { return CFG.rulesetId; },
   getConfig: () => JSON.parse(JSON.stringify(CFG)),
-  getState: () => ({ phase:S.phase, endpoints:S.ends.slice(), reverse:S.reverse, seed:S.seed, path:S.path.slice(0,S.step+1), carried:S.codes[S.step], viewK:S.viewK, demo:true }),
-  solve: () => { const r = RULES.solveAll(CODES, { capPaths: 8, capNodes: 400000 }); const m = r.total === 1 ? PUZZLE.metrics(CODES) : null; return { total: r.total, solStarts: S.ends.slice(), paths: [[S.sol.path.slice()], [S.sol.path.slice().reverse()]], maxWrongDepth: Math.max.apply(null, r.per.filter(p => !p.n).map(p => p.maxDepth)), wrongWithStep: r.per.filter(p => !p.n && p.partialCount > 0).length, metrics: m }; },
+  getState: () => ({ phase:S.phase, endpoints:S.manual&&S.phase!=='solved'?[]:S.ends.slice(), reverse:S.reverse, seed:S.seed, path:S.path.slice(0,S.step+1), carried:S.codes[S.step], viewK:S.viewK, demo:!S.manual }),
+  solve: () => { const r = RULES.solveAll(CODES, { capPaths: 8, capNodes: 400000 }); const m = r.total === 1 ? PUZZLE.metrics(CODES) : null; return { total: r.total, solStarts: r.solStarts, paths: [[S.sol.path.slice()]], maxWrongDepth: Math.max.apply(null, r.per.filter(p => !p.n).map(p => p.maxDepth)), wrongWithStep: r.per.filter(p => !p.n && p.partialCount > 0).length, metrics: m }; },
   getLogText: logText,
   getExamples: () => EXAMPLES.map(e => ({ tier: e.tier, seed: e.seed, targetCam: e.targetCam, codes: exampleCodes(e), stats: PUZZLE.metrics(exampleCodes(e).map(RULES.parseCode)) })),
   loadExample: (i) => loadExample(i),
   setFoldMs: (ms) => { CFG.foldMs = clamp(+ms || 560, 20, 3000); },
   getGeomInfo: geomInfo,
-  api: { toggleDemo, seek, resetQuestion, newQuestion }
+  api: { walkFace, undoSearch, resetQuestion, newQuestion, toggleDemo, seek }
 };
 
 window.__dbg = { get labelSprites() { return labelSprites; }, get camera3() { return camera3; }, get icoObj() { return icoObj; }, get flapGroup() { return flapGroup; }, get world() { return world; }, get scene() { return scene; }, get renderer() { return renderer; }, get CAGE_CORNERS() { return CAGE_CORNERS; }, VIEW_TARGET };
