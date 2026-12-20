@@ -53,10 +53,10 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   background:rgba(6,16,27,.72);border:1px solid var(--line);color:var(--body);backdrop-filter:blur(4px);width:max-content}
 .pillBadge b{color:var(--cyan);font-family:var(--mono);font-size:13px}
 .pillBadge .k{color:var(--cap);font-size:11px}
-.stageTip{position:absolute;left:14px;bottom:64px;font-size:11px;color:var(--cap);line-height:1.7;pointer-events:none;
+.stageTip{max-width:calc(100% - 300px);position:absolute;left:14px;bottom:64px;font-size:11px;color:var(--cap);line-height:1.7;pointer-events:none;
   background:rgba(6,16,27,.6);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
 #btnFrame{pointer-events:auto;align-self:flex-start}
-#stage.trailOnly .stageTip,#stage.trailOnly #views{display:none}
+#stage.trailOnly .stageTip{display:none}
 #stage.trailOnly #replayBar{left:50%;width:min(560px,95%)}
 .stageTip b{color:var(--cyan);font-weight:500}
 
@@ -81,7 +81,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 
 /* 4 view windows */
 #views{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:repeat(2,118px);gap:8px}
-.vw{width:118px;border-radius:10px;background:rgba(6,16,27,.84);border:1px solid var(--line);overflow:hidden;position:relative}
+.vw:hover,.vw.active{outline:2px solid var(--cyan);outline-offset:1px}
+.trailOnly #views{bottom:74px}
+.compact .vw canvas,.compact .vw .lock,.trailOnly .vw canvas,.trailOnly .vw .lock{display:none}
+.compact .vw .lab,.trailOnly .vw .lab{padding:10px;font-size:12px}
+.vw{padding:0;width:118px;border-radius:10px;background:rgba(6,16,27,.84);border:1px solid var(--line);overflow:hidden;position:relative}
 .vw .lab{display:flex;justify-content:space-between;font-size:10px;color:var(--cap);padding:3px 7px 1px}
 .vw .lab b{color:var(--cyan);font-weight:600;letter-spacing:.5px}
 .vw canvas{display:block;width:118px;height:96px;background:#07131f}
@@ -120,7 +124,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 .grow{flex:1}
 
 /* start grid */
-.startGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+.startGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .fbtn{font-family:var(--mono);font-size:12px;padding:6px 0;border-radius:7px;border:1px solid var(--line2);background:rgba(10,26,40,.72);color:var(--body);display:flex;justify-content:center;gap:4px;align-items:baseline}
 .fbtn i{font-style:normal;color:var(--cap);font-size:10px}
 .fbtn:hover{border-color:var(--cyan);color:var(--white);background:rgba(22,58,82,.85)}
@@ -234,7 +238,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   #app{min-width:0}
   main{grid-template-columns:1fr;grid-template-rows:46vh minmax(0,1fr)}
   #console{border-left:0;border-top:1px solid var(--line2)}
-  #views{display:none}
+  #views,#views.compact,.trailOnly #views{top:10px;right:8px;bottom:auto;grid-template-columns:76px;gap:4px}
+  #views .vw{width:76px}
+  #views .vw .lab{padding:7px 4px;font-size:10px}
+  #views canvas,#views .lock,.stageTip{display:none}
+  #replayBar{left:50%;width:94%}
 }
 @media (max-width:1180px){
   .brand .sub{display:none}
@@ -301,7 +309,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 
       <div class="tabPane active" id="tabA">
         <div class="sec">
-          <div class="secH"><span class="d"></span><b>起点选择</b><span id="startStatus"></span></div>
+          <div class="secH"><span class="d"></span><b>选择出发端</b><span id="startStatus"></span></div>
           <div id="startArea"></div>
         </div>
         <div class="sec" id="walkSec" style="display:none">
@@ -333,7 +341,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
         <div class="bLock" id="bLock">
           <div class="ic">🔒</div>
           <b>选手 B 面板尚未解锁</b>
-          <p>选手 A 找到唯一合法起点、用折片按通行规则不重复翻折走完全部 20 个三角面并锁定路径后，<br>这里才会开放轨迹投影与候选图库。</p>
+          <p>选手 A 从两个固定端点任选一端出发、用折片按通行规则不重复翻折走完全部 20 个三角面并锁定路径后，<br>这里才会开放轨迹投影与候选图库。</p>
         </div>
         <div id="bBody" style="display:none">
           <div class="sec">
@@ -376,7 +384,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <li>每个三角面 = 一枚代码：字母 <code>A / B / C / D / E</code> + 数字 <code>0–9</code>（如 <code>B7</code>）。</li>
       <li>移动方式：<b>单面翻折</b>——起点面是一块刚性三角折片；每一步只把这块折片沿「当前面与下一面的公共边」翻折过去，翻完与下一个面完全重合，折片重心随之从当前面心划弧落到下一面心。</li>
     </ul>
-    <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。所有起点中，只有一条路线能走完 20 面。</p>
+    <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。每题固定两个端点，可从任一端出发，另一端必须最后到达。正走和倒走共用同一条线路。</p>
+    <p>正向从起点面码开始合并。反向从正向最终携带码出发，离开当前面时倒推合并前的携带码。比如当前面为 A3、结果为 E3，倒推可得 D3。若有多个可能，保留与下一面字母或数字相同的候选，最后须还原到正向起点面码。</p>
     <h3>二、通行校验与合并演算</h3>
     <p>只有与折片当前所在面共边的相邻面才能翻过去；通行前提是「<b>字母相同 或 数字相同</b>」。每走一步，折片落在面的代码与当前「携带码」做一次合并演算，结果成为新的携带码，用于下一步判定：</p>
     <table>
@@ -387,8 +396,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <tr><td>字母、数字全都不一样</td><td>不能翻折到该面</td><td class="mono">B1 ✗ D6</td></tr>
     </table>
     <h3>三、选手 A · 单面翻折 · 路径推理位</h3>
-    <p>在 20 个面中<b>找到唯一合法起点</b>，把起点面作为折片，按上述规则依次翻折，<b>不重复经过任何三角面，走完全部 20 个面</b>（面哈密顿路径）。每一步翻折都是「越过公共边、折向下一面」的较小角方向（翻折角 = 正二十面体内二面角 138.19°），翻过去后折片与该面完全重合；二十面体本身自始至终不动。输出 = 起点面编号 + 完整 20 面翻折顺序。本题配置已校验：全盘只有唯一一条合法哈密顿路径。</p>
+    <p><b>从两个固定端点任选一端出发</b>，把起点面作为折片，按上述规则依次翻折，<b>不重复经过任何三角面，走完全部 20 个面</b>（面哈密顿路径）。每一步翻折都是「越过公共边、折向下一面」的较小角方向（翻折角 = 正二十面体内二面角 138.19°），翻过去后折片与该面完全重合；二十面体本身自始至终不动。输出 = 起点面编号 + 完整 20 面翻折顺序。本题配置已校验：全盘只有唯一一条合法哈密顿路径。</p>
     <h3>四、选手 B · 空间投影想象位</h3>
+    <p>点 V1、V3、V5、V7 可自动转到对应方向，拖动画面可随时接手。隐藏框架后仍可切换方向。切换观察方向不会改变本题目标视角。</p>
     <p>二十面体外套一个<b>正方体龙门架</b>，它的 8 个顶角方向就是 8 个固定观测视角（3D 场景中的 V1–V8，金色箭标为本题目标视角）。折片每翻折一步，折片重心（金色标记点）就从当前面心沿圆弧划到下一面心；19 步连成一条由 19 段圆弧组成的连续空间轨迹（整体位于二十面体内部）。</p>
     <p>B 需在脑海中推演：从系统指定的目标视角做<b>正交投影（平行投影，非透视）</b>，这条轨迹应是什么形状；然后从 <b>100 张候选线稿</b>（1 张正例 + 99 张干扰）中选出唯一正确的一张。</p>
     <h3>五、胜负判定与计时</h3>
@@ -847,7 +857,7 @@ const dirStr = (d) => '(' + d.map(x => x > 0 ? '+' + x : '' + x).join(', ') + ')
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 /* ---------- 7. Three.js 场景（二十面体固定 · 只有起点面折片在动） ---------- */
-let renderer, scene, camera3, world, icoObj;
+let renderer, scene, camera3, world, icoObj, ground;
 let faceMats = [], faceMeshes = [], labelSprites = [], edgeLine;
 let flapGroup, flapMesh, flapEdge, markerGroup;
 let trailGeo, trailAttr, trailLine, trailDots, trailPos, trailMax = 400;
@@ -928,18 +938,19 @@ function initThree() {
   raycaster = new THREE.Raycaster();
 
   /* 地面：深色圆盘 + 极坐标网格（二十面体固定在原地，地面静止） */
+  ground = new THREE.Group(); world.add(ground);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.MeshBasicMaterial({ color: 0x0a1c2e, transparent: true, opacity: 0.62, depthWrite: false }));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = -0.006; world.add(disc);
+  disc.rotation.x = -Math.PI / 2; disc.position.y = -0.006; ground.add(disc);
   const ring = (r, color, op) => {
     const pts = []; for (let i = 0; i < 96; i++) { const a = i / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.001, Math.sin(a) * r)); }
     const g = new THREE.BufferGeometry().setFromPoints(pts);
-    const l = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })); world.add(l);
+    const l = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })); ground.add(l);
   };
   ring(1.62, 0x2a6d96, .55); ring(2.3, 0x1e5578, .42); ring(3.3, 0x1b4866, .30); ring(4.7, 0x173b54, .24);
   const spoke = new THREE.BufferGeometry(); const sp = [];
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; sp.push(1.62 * Math.cos(a), 0.001, 1.62 * Math.sin(a), 4.7 * Math.cos(a), 0.001, 4.7 * Math.sin(a)); }
   spoke.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  world.add(new THREE.LineSegments(spoke, new THREE.LineBasicMaterial({ color: 0x173e58, transparent: true, opacity: 0.5 })));
+  ground.add(new THREE.LineSegments(spoke, new THREE.LineBasicMaterial({ color: 0x173e58, transparent: true, opacity: 0.5 })));
 
   /* 正二十面体：固定在「F00 面朝下水平贴地」的姿态，全程不动 */
   icoObj = new THREE.Group(); icoObj.matrixAutoUpdate = false; world.add(icoObj);
@@ -1029,10 +1040,26 @@ function resizeGL() {
   renderer.setSize(w, h, false);
   camera3.aspect = w / h; camera3.updateProjectionMatrix();
 }
+let cameraMove = null;
+function selectView(ci) {
+  document.querySelectorAll('#views .vw').forEach(el => {
+    const active = +el.dataset.cam === ci;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', String(active));
+  });
+}
+function moveToView(ci) {
+  const [x,y,z] = TRAJ.CAMERAS[ci].d;
+  const delta = Math.atan2(x,z) - camTheta;
+  cameraMove = { start: performance.now(), theta: camTheta, phi: camPhi,
+    turn: Math.atan2(Math.sin(delta), Math.cos(delta)), tilt: Math.acos(y / Math.hypot(x,y,z)) - camPhi };
+  selectView(ci);
+}
 function updateCamera3() {
   const t = VIEW_TARGET;
   camera3.position.set(t.x + camDist * Math.sin(camPhi) * Math.sin(camTheta), t.y + camDist * Math.cos(camPhi), t.z + camDist * Math.sin(camPhi) * Math.cos(camTheta));
   camera3.lookAt(t);
+  ground.visible = camPhi < Math.PI / 2;
 }
 /* 把起点面 f 的世界坐标三点写入折片几何，标记点放到面心 */
 function setFlapFace(f) {
@@ -1079,6 +1106,7 @@ function refreshIcoStyle() {
   for (let i = 0; i < 20; i++) {
     const m = faceMats[i]; let col = 0x2f7fa6, op = 0.09;
     const vis = S.visited.has(i);
+    if (S.ends.includes(i)) { col = 0xffbc4d; op = 0.48; }
     if (S.phase === 'pickStart') { if (hoverFace === i) { col = 0x8fe9ff; op = 0.34; } }
     else {
       if (vis) { col = 0x2b7fa0; op = 0.10; }
@@ -1118,7 +1146,7 @@ function updateScenePerFrame(dt) {
 /* ---------- 8. 出题 / 图库构建 ---------- */
 function buildGallery() {
   const size = Math.max(2, CFG.gallerySize | 0);
-  const g = GAL.generate(S.path, S.targetCam, size, ((S.seed ^ 0x5bd1e995) >>> 0));
+  const g = GAL.generate(S.sol.path, S.targetCam, size, ((S.seed ^ 0x5bd1e995) >>> 0));
   const items = g.items.map(x => ({ poly: x.poly, kind: x.kind, cam: x.cam, isCorrect: false }));
   const corr = { poly: g.correct, kind: 'correct', cam: S.targetCam, isCorrect: true };
   const rng2 = makeRng(((S.seed * 7 + 13) >>> 0) || 7);
@@ -1135,11 +1163,24 @@ function animateK(to, dur) {
   return new Promise(res => { if (kAnimResolve) { const r = kAnimResolve; kAnimResolve = null; r(); } kAnimResolve = res; S.kAnim = { from: S.viewK, to, t0: performance.now(), dur: dur || CFG.foldMs }; });
 }
 function curFace() { return S.path.length ? S.path[S.path.length - 1] : null; }
+// 反向逐面求合并的原像，不读取中间答案。保留歧义直到后续面排除。
+const possibleCodes = Array.from({length: 50}, (_, i) => ({l: Math.floor(i / 10), d: i % 10}));
+function previousCodes(results, from, to) {
+  return possibleCodes.filter(c => {
+    if (!RULES.legal(c, CODES[to])) return false;
+    if (to === S.ends[0] && RULES.codeStr(c) !== RULES.codeStr(CODES[to])) return false;
+    const merged = RULES.merge(c, CODES[from]);
+    return merged && results.some(r => r.l === merged.l && r.d === merged.d);
+  });
+}
+function carryText() { return S.candidates.map(RULES.codeStr).join(' / '); }
 function recomputeCarried() {
-  if (!S.path.length) { S.carried = null; return; }
-  let c = CODES[S.path[0]];
-  for (let k = 1; k < S.path.length; k++) c = RULES.merge(c, CODES[S.path[k]]);
-  S.carried = c;
+  let codes = [S.reverse ? S.finalCode : CODES[S.startFace]];
+  for (let k = 1; k < S.path.length; k++) {
+    codes = S.reverse ? previousCodes(codes, S.path[k-1], S.path[k]) : [RULES.merge(codes[0], CODES[S.path[k]])];
+  }
+  S.candidates = codes;
+  S.carried = codes[0];
 }
 function addLog(kind, text) { S.logs.push({ kind, text, t: clockStr() }); if (S.logs.length > 500) S.logs.shift(); renderLog(); }
 function clockStr() { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); }
@@ -1147,13 +1188,15 @@ function letterModeStr() { return CFG.letterMode === 'zero' ? 'A=0,B=1,C=2,D=3,E
 
 function chooseStart(f) {
   if (S.phase !== 'pickStart') return;
+  if (!S.ends.includes(f)) { toast('请从 ' + S.ends.map(faceName).join(' 或 ') + ' 出发', 'gold'); return; }
+  S.reverse = f === S.ends[1];
   S.startFace = f; S.path = [f]; S.visited = new Set([f]); recomputeCarried();
   S.traj = TRAJ.computeTrajectory([f]); S.viewK = 0; S.kAnim = null;
   S.phase = 'walk';
   setFlapFace(f); flapGroup.visible = true;
-  addLog('inf', `选择起点 → ${faceName(f)}（${RULES.codeStr(CODES[f])}）：起点面作为折片贴在 ${faceName(f)} 上，折片重心亮起金色标记点；二十面体保持不动；携带码 = ${RULES.codeStr(CODES[f])}`);
+  addLog('inf', `选择起点 → ${faceName(f)}（${RULES.codeStr(CODES[f])}）：起点面作为折片贴在 ${faceName(f)} 上，折片重心亮起金色标记点；二十面体保持不动；携带码 = ${carryText()}`);
   refreshIcoStyle(); renderAll();
-  toast(`起点已选定：${faceName(f)} · ${RULES.codeStr(CODES[f])}　折片就位 · 携带码 = ${RULES.codeStr(CODES[f])}`, 'ok', 2200);
+  toast(`起点已选定：${faceName(f)} · ${RULES.codeStr(CODES[f])}　折片就位 · 携带码 = ${carryText()}`, 'ok', 2200);
 }
 
 function tryStep(face) {
@@ -1168,7 +1211,14 @@ function tryStep(face) {
     const msg = `${nm}（${RULES.codeStr(c)}）已经走过：一个面不能重复经过`;
     addLog('bad', `✗ 尝试 ${nm} 失败：重复面`); toast(msg, 'bad', 2400); return;
   }
-  if (!RULES.legal(carried, c)) {
+  if (S.ends.includes(face) && S.path.length < 19) {
+    toast('另一端是终点，请留到第 20 面', 'gold'); return;
+  }
+  if (S.reverse) {
+    if (!previousCodes(S.candidates, cur, face).length) {
+      toast('无法倒推到 ' + nm + '，请检查携带码', 'bad'); return;
+    }
+  } else if (!RULES.legal(carried, c)) {
     const msg = `不可通行：携带码 ${RULES.codeStr(carried)} 与 ${nm}（${RULES.codeStr(c)}）字母不同且数字也不同`;
     addLog('bad', `✗ 步${S.path.length} 尝试 ${nm} 失败：${RULES.codeStr(carried)} 与 ${RULES.codeStr(c)} 字母、数字全不同`);
     toast(msg, 'bad', 2600); return;
@@ -1177,12 +1227,12 @@ function tryStep(face) {
 }
 
 function doStep(face) {
-  const cur = curFace(), carried = S.carried, c = CODES[face], m = RULES.merge(carried, c);
-  const calc = RULES.mergeCalc(carried, c);
+  const cur = curFace(), carried = S.carried, c = CODES[face];
+  const calc = S.reverse ? '倒推 ' + carryText() + '，撤销与 ' + RULES.codeStr(CODES[cur]) + ' 的合并' : RULES.mergeCalc(carried, c);
   const stepNo = S.path.length;
   S.path.push(face); S.visited.add(face); recomputeCarried();
   S.traj = TRAJ.computeTrajectory(S.path);
-  addLog('ok', `步${stepNo} ✓ 折片 ${faceName(cur)} → ${faceName(face)}（${RULES.codeStr(c)}）：${calc} → 携带码 ${RULES.codeStr(m)}`);
+  addLog('ok', `步${stepNo} ✓ 折片 ${faceName(cur)} → ${faceName(face)}（${RULES.codeStr(c)}）：${calc} → 携带码 ${carryText()}`);
   refreshIcoStyle(); renderAll();
   const n = S.traj.segs.length;
   animateK(n, CFG.foldMs).then(() => {
@@ -1195,7 +1245,7 @@ function undoStep() {
   S.autoToken++;
   const removed = S.path.pop(); S.visited.delete(removed); recomputeCarried();
   S.traj = TRAJ.computeTrajectory(S.path);
-  addLog('undo', `↩ 撤回 ${faceName(removed)} → 折片回到 ${faceName(curFace())}（携带码 ${RULES.codeStr(S.carried)}）`);
+  addLog('undo', `↩ 撤回 ${faceName(removed)} → 折片回到 ${faceName(curFace())}（携带码 ${carryText()}）`);
   refreshIcoStyle(); renderAll();
   animateK(S.traj.segs.length, Math.min(420, CFG.foldMs));
 }
@@ -1203,7 +1253,7 @@ function undoStep() {
 function backToPickStart() {
   if (S.phase !== 'walk') return;
   S.autoToken++;
-  S.phase = 'pickStart'; S.startFace = null; S.path = []; S.visited = new Set(); S.carried = null;
+  S.reverse = false; S.candidates = []; S.phase = 'pickStart'; S.startFace = null; S.path = []; S.visited = new Set(); S.carried = null;
   S.traj = null; S.viewK = 0; S.kAnim = null;
   flapGroup.visible = false; hoverFace = -1;
   addLog('inf', '已清空路径，回到起点选择（折片收起）');
@@ -1212,6 +1262,8 @@ function backToPickStart() {
 
 function lockPath() {
   if (S.phase !== 'walk' || S.path.length !== 20) return;
+  const ordered = S.reverse ? S.path.slice().reverse() : S.path;
+  if (!ordered.every((f, i) => f === S.sol.path[i])) { toast('路线与固定端点不符', 'bad'); return; }
   S.phase = 'locked'; S.viewK = S.traj.segs.length; S.kAnim = null;
   let g;
   try { g = buildGallery(); }
@@ -1249,6 +1301,7 @@ function setTrailOnly(on) {
     S.replay.playing = false;
     S.viewK = S.traj.segs.length;
   } else {
+    cameraMove = null; selectView(null);
     camTheta = frameView.theta;
     camPhi = frameView.phi;
     camDist = frameView.distance;
@@ -1264,7 +1317,7 @@ function setTrailOnly(on) {
 
 function freshState() {
   setTrailOnly(false);
-  S.phase = 'pickStart'; S.startFace = null; S.path = []; S.visited = new Set(); S.carried = null;
+  S.reverse = false; S.candidates = []; S.phase = 'pickStart'; S.startFace = null; S.path = []; S.visited = new Set(); S.carried = null;
   S.traj = null; S.viewK = 0; S.kAnim = null; kAnimResolve = null;
   S.logs = []; S.gal = null; S.selIdx = null; S.submitted = null;
   S.replay = { playing: false, speed: 1 };
@@ -1274,6 +1327,8 @@ function freshState() {
   const r = RULES.solveAll(CODES, { capPaths: 2, capNodes: 200000 });
   let mt = null; try { mt = r.total === 1 ? PUZZLE.metrics(CODES) : null; } catch (e) { mt = null; }
   S.sol = { total: r.total, solStarts: r.solStarts, path: r.total ? ((r.per.find(p => p.n > 0) || {}).paths || [null])[0] : null, metrics: mt };
+  S.ends = [S.sol.path[0], S.sol.path[19]];
+  S.finalCode = S.sol.path.map(f => CODES[f]).reduce(RULES.merge);
   hoverFace = -1;
   if (flapGroup) flapGroup.visible = false;
   if (trailLine) { trailGeo.setDrawRange(0, 0); trailLine.visible = false; trailDots.visible = false; }
@@ -1283,7 +1338,7 @@ function freshState() {
   const m = S.sol.metrics;
   addLog('inf', `题目解锁 · 题号 ${S.seed} · 规则集 ${CFG.rulesetId} · 字母映射 ${letterModeStr()} · 目标视角 ${TRAJ.CAMERAS[S.targetCam].id}（${TRAJ.CAMERAS[S.targetCam].name}）`);
   if (r.total !== 1) addLog('bad', `⚠ 当前编码表校验：合法哈密顿路径 ${r.total} 条（标准题应为唯一解）`);
-  else if (m) addLog('inf', `本题难度画像：唯一解 · 最深假路径 ${m.maxWrongDepth} 面 · 假起点 ${m.wrongWithStep}/19 个能起步 · 全部合法前缀 ${m.offPartial + 19} 条（含正解 19 步）· 正解路径上 ${m.branchSteps} 步有合法岔路`);
+  else if (m) addLog('inf', `固定端点 ${S.ends.map(faceName).join(' ↔ ')} · 唯一线路，双向可走`);
   updateViewsState();
   const sel = $('exSel'); if (sel) syncExSel();
 }
@@ -1365,42 +1420,45 @@ function renderAll() {
   $('seedTxt').textContent = String(S.seed);
   $('targetTxt').textContent = TRAJ.CAMERAS[S.targetCam].id + ' ' + TRAJ.CAMERAS[S.targetCam].name;
   $('progTxt').textContent = S.path.length + '/20';
-  $('carryTxt').textContent = S.carried ? RULES.codeStr(S.carried) : '—';
+  $('carryTxt').textContent = S.carried ? carryText() : '—';
   $('btnDemo').classList.toggle('on', !!S.demo);
   renderTabA(); renderTabB(); updateReplayUI(); updateViewsState();
   $('btnFrame').hidden = S.phase !== 'locked' && S.phase !== 'submitted';
   updateStageHint();
 }
 function updateStageHint() {
-  $('stageHint').textContent = frameView ? '仅看线路 · 拖动旋转 · 滚轮缩放' : S.phase === 'pickStart' ? '拖动旋转视角 · 滚轮缩放 · 点击三角面选择起点（二十面体固定不动）'
+  $('stageHint').textContent = frameView ? '仅看线路 · 拖动旋转 · 滚轮缩放' : S.phase === 'pickStart' ? '拖动旋转视角 · 滚轮缩放 · 点金色端点出发 · 点 V 编号切换视角'
     : (S.phase === 'walk' ? '点击相邻共边面：只把起点面折片沿公共边翻折过去（二十面体不动，也可用右侧按钮）' : '路径已锁定 · 可用下方回放条回看折片翻折与标记点轨迹');
 }
 
-function faceBtnHTML(i) {
+function faceBtnHTML(i, direction) {
   const s = RULES.codeStr(CODES[i]);
-  return `<button class="fbtn ${S.startFace === i ? 'cur' : ''}" data-face="${i}"><i>F${pad2(i)}</i><span class="L-${s[0]}">${s}</span></button>`;
+  return `<button class="fbtn ${S.startFace === i ? 'cur' : ''}" data-face="${i}"><i>${direction} · F${pad2(i)}</i><span class="L-${s[0]}">${s}</span></button>`;
 }
 function renderTabA() {
   const startArea = $('startArea'), walkSec = $('walkSec'), nbSec = $('nbSec'), lockSec = $('lockSec');
-  const demoBar = (S.demo && S.sol && S.sol.path) ? `<div class="card" style="margin-bottom:10px;border-color:rgba(245,185,92,.4)"><div class="row"><span class="hint">演示模式 · 本题正解：<b>起点 ${faceName(S.sol.path[0])}</b><br><span class="mono" style="font-size:10.5px;line-height:1.6;word-break:break-all;white-space:normal;display:block">${S.sol.path.map(faceName).join('→')}</span></span><span class="grow"></span><button class="btn gold" id="btnAutoDemo" style="padding:5px 10px;font-size:11px">▶ 自动演示</button></div></div>` : '';
+  const demoPath = S.reverse ? S.sol.path.slice().reverse() : S.sol.path;
+  const demoBar = (S.demo && S.sol && S.sol.path) ? `<div class="card" style="margin-bottom:10px;border-color:rgba(245,185,92,.4)"><div class="row"><span class="hint">演示模式 · 本题正解：<b>起点 ${faceName(demoPath[0])}</b><br><span class="mono" style="font-size:10.5px;line-height:1.6;word-break:break-all;white-space:normal;display:block">${demoPath.map(faceName).join('→')}</span></span><span class="grow"></span><button class="btn gold" id="btnAutoDemo" ${S.phase === "locked" || S.phase === "submitted" ? "hidden" : ""} style="padding:5px 10px;font-size:11px">▶ 自动演示</button></div></div>` : '';
   if (S.phase === 'pickStart') {
-    startArea.innerHTML = demoBar + `<div class="hint">点击 3D 场面上的<b>三角面</b>，或点下方按钮，选定<b>起点面</b>：起点面会作为一块金色折片贴在面上，三角形重心出现<b class="g">金色标记点</b>；二十面体保持不动。</div><div class="startGrid">${[...Array(20).keys()].map(faceBtnHTML).join('')}</div>`;
+    startArea.innerHTML = demoBar + `<div class="hint">两个金色端点任选其一，另一端留到最后。正向合并，反向倒推，线路相同。</div><div class="startGrid">${S.ends.map((f,i) => faceBtnHTML(f, i ? '反向' : '正向')).join('')}</div>`;
     startArea.querySelectorAll('.fbtn').forEach(b => { b.onclick = () => chooseStart(+b.dataset.face); });
     walkSec.style.display = 'none'; nbSec.style.display = 'none'; lockSec.style.display = 'none';
   } else {
     if (S.phase === 'walk') {
-      startArea.innerHTML = demoBar + `<div class="row"><span class="hint">起点 <b>${faceName(S.startFace)}（${RULES.codeStr(CODES[S.startFace])}）</b></span><span class="grow"></span><button class="btn" id="btnChangeStart" style="padding:3px 9px;font-size:11px">重选起点</button></div>`;
+      startArea.innerHTML = demoBar + `<div class="row"><span class="hint">${S.reverse ? '反向' : '正向'} <b>${faceName(S.startFace)} → ${faceName(S.ends[S.reverse ? 0 : 1])}</b></span><span class="grow"></span><button class="btn" id="btnChangeStart" style="padding:3px 9px;font-size:11px">重选起点</button></div>`;
       const b = $('btnChangeStart'); if (b) b.onclick = backToPickStart;
     } else {
-      startArea.innerHTML = demoBar + `<div class="row"><span class="hint">起点 <b>${faceName(S.startFace)}（${RULES.codeStr(CODES[S.startFace])}）</b>　<span style="color:var(--ok)">路径已锁定 ✓</span></span></div>`;
+      startArea.innerHTML = demoBar + `<div class="row"><span class="hint">${S.reverse ? '反向' : '正向'} <b>${faceName(S.startFace)} → ${faceName(S.ends[S.reverse ? 0 : 1])}</b>　<span style="color:var(--ok)">路径已锁定 ✓</span></span></div>`;
     }
     walkSec.style.display = '';
     const cur = curFace();
-    $('carryBig').textContent = RULES.codeStr(S.carried);
-    $('carryMeta').innerHTML = `当前携带码<br><b>第 ${S.path.length} / 20 面</b>　折片所在面 ${faceName(cur)}（${RULES.codeStr(CODES[cur])}）${S.path.length === 20 ? '　<b style="color:var(--ok)">✓ 已走完 20 面</b>' : ''}`;
+    $('carryBig').textContent = carryText();
+    $('carryBig').style.fontSize = S.candidates.length > 1 ? '15px' : '';
+    $('carryMeta').innerHTML = `${S.reverse ? '反向 · 候选携带码' : '正向 · 当前携带码'}<br><b>第 ${S.path.length} / 20 面</b>　折片所在面 ${faceName(cur)}（${RULES.codeStr(CODES[cur])}）${S.path.length === 20 ? '　<b style="color:var(--ok)">✓ 已走完 20 面</b>' : ''}`;
     let seg = '';
     for (let i = 0; i < 20; i++) seg += `<i class="${i < S.path.length - 1 ? 'on' : (i === S.path.length - 1 ? 'now' : '')}"></i>`;
     $('progWrap').innerHTML = seg;
+    $('nbNote').textContent = S.reverse ? '反向倒推：用候选码与当前面码合并，结果须等于当前携带码。候选码还须与下一面同字母或同数字。' : '翻到共边且未经过的面，面码与携带码须有相同字母或数字。';
     const showNb = S.phase === 'walk' && S.path.length < 20;
     nbSec.style.display = showNb ? '' : 'none';
     if (showNb) {
@@ -1498,7 +1556,9 @@ function buildViewsDOM() {
   const v = $('views'); v.innerHTML = '';
   CFG.previewViews.forEach(ci => {
     const cm = TRAJ.CAMERAS[ci];
-    const d = document.createElement('div'); d.className = 'vw'; d.dataset.cam = ci;
+    const d = document.createElement('button'); d.className = 'vw';
+    d.title = '转到 ' + cm.id + ' ' + cm.name + ' · 可继续拖动';
+    d.onclick = () => moveToView(ci); d.dataset.cam = ci;
     d.innerHTML = `<div class="lab"><b>${cm.id}</b><span>${cm.name}</span></div><canvas width="236" height="192"></canvas><div class="lock"><b>🔒</b><span>锁定路径后揭晓</span></div>`;
     v.appendChild(d);
   });
@@ -1506,6 +1566,7 @@ function buildViewsDOM() {
 }
 function viewsVisible() { return revealOn() && S.traj && (S.phase === 'locked' || S.phase === 'submitted') && !!S.viewCache; }
 function updateViewsState() {
+  $('views').classList.toggle('compact', !viewsVisible());
   document.querySelectorAll('#views .vw').forEach(el => {
     const ci = +el.dataset.cam;
     el.classList.toggle('target', ci === S.targetCam);
@@ -1589,11 +1650,12 @@ function showResultModal() {
 
 /* 自动演示（彩排） */
 async function autoDemo() {
-  if (!S.demo) return;
+  const reverse = S.reverse;
+  if (!S.demo || S.phase === 'locked' || S.phase === 'submitted') return;
   if (S.phase !== 'pickStart') { backToPickStart(); await sleep(140); }
   const tk = ++S.autoToken;
   const sol = S.sol; if (!sol || !sol.path) { toast('当前配置无解，无法演示', 'bad'); return; }
-  const p = sol.path;
+  const p = reverse ? sol.path.slice().reverse() : sol.path;
   chooseStart(p[0]);
   await sleep(Math.min(520, CFG.foldMs + 40)); if (tk !== S.autoToken) return;
   for (let k = 1; k < p.length; k++) {
@@ -1654,6 +1716,7 @@ function pickFaceAt(e) {
 function bindEvents() {
   $('btnFrame').onclick = () => setTrailOnly(!frameView);
   glCanvas.addEventListener('pointerdown', e => {
+    if (cameraMove) { cameraMove = null; selectView(null); }
     drag = { x: e.clientX, y: e.clientY, theta: camTheta, phi: camPhi, moved: 0, id: e.pointerId };
     try { glCanvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
@@ -1662,7 +1725,8 @@ function bindEvents() {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
       camTheta = drag.theta - dx * 0.0062; const phi = drag.phi - dy * 0.0055;
-      camPhi = frameView ? clamp(phi, 0.01, Math.PI - 0.01) : clamp(phi, 0.16, 1.50);
+      if (drag.moved > 0) selectView(null);
+      camPhi = clamp(phi, 0.01, Math.PI - 0.01);
       glCanvas.classList.add('drag'); updateCamera3();
     } else {
       const f = pickFaceAt(e);
@@ -1732,6 +1796,13 @@ function sceneFaceClick(face) {
 let prevNow = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
+  if (cameraMove) {
+    const m = cameraMove, t = clamp((now - m.start) / 550, 0, 1);
+    camTheta = m.theta + m.turn * easeInOut(t);
+    camPhi = m.phi + m.tilt * easeInOut(t);
+    updateCamera3();
+    if (t === 1) cameraMove = null;
+  }
   const dt = Math.min(0.05, (now - prevNow) / 1000); prevNow = now;
   if (S.kAnim) {
     const k = clamp((now - S.kAnim.t0) / S.kAnim.dur, 0, 1);
@@ -1773,9 +1844,9 @@ function geomInfo() {
 window.ZFY_DUO = {
   get rulesetId() { return CFG.rulesetId; },
   getConfig: () => JSON.parse(JSON.stringify(CFG)),
-  getState: () => ({ phase: S.phase, seed: S.seed, targetCam: S.targetCam, startFace: S.startFace, path: S.path.slice(), carried: S.carried ? RULES.codeStr(S.carried) : null, selected: S.selIdx, submitted: S.submitted ? Object.assign({}, S.submitted) : null, answerIdx: S.gal ? S.gal.correctIdx : null, gallerySize: S.gal ? S.gal.items.length : 0, viewK: S.viewK, demo: !!S.demo, letterMode: CFG.letterMode }),
+  getState: () => ({ phase: S.phase, endpoints: S.ends.slice(), reverse: S.reverse, seed: S.seed, targetCam: S.targetCam, startFace: S.startFace, path: S.path.slice(), carried: S.carried ? carryText() : null, selected: S.selIdx, submitted: S.submitted ? Object.assign({}, S.submitted) : null, answerIdx: S.gal ? S.gal.correctIdx : null, gallerySize: S.gal ? S.gal.items.length : 0, viewK: S.viewK, demo: !!S.demo, letterMode: CFG.letterMode }),
   getTiming: () => ({ rulesetId: CFG.rulesetId, seed: S.seed, startMs: Math.round(WALL0 + S.t0), endMs: S.tEnd == null ? null : Math.round(WALL0 + S.tEnd), elapsedMs: Math.round((S.tEnd == null ? performance.now() : S.tEnd) - S.t0), running: S.tEnd == null, note: '本地时钟模拟服务端计时；正式版由服务端下发 startTime/endTime' }),
-  solve: () => { const r = RULES.solveAll(CODES, { capPaths: 8, capNodes: 400000 }); const m = r.total === 1 ? PUZZLE.metrics(CODES) : null; return { total: r.total, solStarts: r.solStarts, paths: r.per.filter(p => p.n > 0).map(p => p.paths), maxWrongDepth: Math.max.apply(null, r.per.filter(p => !p.n).map(p => p.maxDepth)), wrongWithStep: r.per.filter(p => !p.n && p.partialCount > 0).length, metrics: m }; },
+  solve: () => { const r = RULES.solveAll(CODES, { capPaths: 8, capNodes: 400000 }); const m = r.total === 1 ? PUZZLE.metrics(CODES) : null; return { total: r.total, solStarts: S.ends.slice(), paths: [[S.sol.path.slice()], [S.sol.path.slice().reverse()]], maxWrongDepth: Math.max.apply(null, r.per.filter(p => !p.n).map(p => p.maxDepth)), wrongWithStep: r.per.filter(p => !p.n && p.partialCount > 0).length, metrics: m }; },
   getLogText: logText,
   getGalleryMeta: () => S.gal ? S.gal.items.map(it => ({ idx: it.idx, kind: it.kind, cam: it.cam, correct: !!it.isCorrect })) : null,
   getExamples: () => EXAMPLES.map(e => ({ tier: e.tier, seed: e.seed, targetCam: e.targetCam, codes: exampleCodes(e), stats: PUZZLE.metrics(exampleCodes(e).map(RULES.parseCode)) })),
