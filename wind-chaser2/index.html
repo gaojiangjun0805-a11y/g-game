@@ -294,6 +294,65 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 #carryMeta{line-height:1.75}
 #logBox{height:clamp(120px,27vh,360px)}
 #btnDemo{min-width:96px}
+#challenge{position:fixed;inset:0;z-index:30;background:#07111e;display:flex;flex-direction:column;gap:12px;padding:16px 22px}
+#challenge[hidden]{display:none}
+.matchHead,.matchActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.matchHead strong{font-size:19px;color:var(--white)}
+.matchHead small,#matchNote{font-size:13px;color:#adc7da}
+#matchNote{flex:1;min-width:150px}
+#matchStatus{margin-left:auto;color:var(--cyan);font-weight:700}
+#matchSlots{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+#matchSlots button{background:#0d2134;border:1px solid #244158;border-radius:9px;padding:9px 5px;color:#abc4da;font-size:12px}
+#matchSlots b{color:var(--cyan);margin-right:6px}
+#matchSlots span{display:block;font:700 16px var(--mono);margin-top:5px;color:#fff}
+#matchSlots .current{border-color:var(--gold);background:#372b1a}
+#matchSlots .current b,#matchSlots .current span{color:var(--gold)}
+#matchSlots .right{border-color:var(--ok)}
+#matchSlots .wrong{border-color:#ff8b86}
+#matchSlots .wrong span{color:#ffaba8}
+#matchSlots .right span{color:var(--ok)}
+#matchGrid{min-height:0;overflow:auto;scrollbar-color:#306285 #071421;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-content:start;gap:9px;padding:3px 6px 10px 2px}
+#matchGrid.large{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}
+.matchCard{position:relative;border-radius:10px;border:1px solid #233e56;background:#0c1c2d;color:#b6eeff;padding:0;min-width:0}
+.matchCard svg{display:block;width:100%;aspect-ratio:1;margin-top:12px}
+.matchCard i,.matchCard em{position:absolute;top:6px;left:8px;color:#a4c6dc;font:600 12px var(--mono)}
+.matchCard em{left:auto;right:7px;color:var(--gold)}
+.matchCard:hover,.matchCard:focus-visible{border-color:var(--cyan);background:#143148}
+.matchCard.chosen{border-color:var(--gold);background:#292619}
+.matchCard.chosen i{color:var(--gold)}
+.matchCard.correct{border-color:var(--ok);background:#0d302b}
+.matchCard.correct em{color:var(--ok)}
+.matchCard.incorrect{border-color:#ff8b86;background:#341a23}
+#matchPrint{display:none}
+@media(max-width:1100px){.brand .rs,.hstat .chip{display:none}}
+@media(max-width:750px){
+ #challenge{padding:9px;gap:7px}
+ .matchHead,.matchActions{gap:5px}
+ .matchHead strong{font-size:15px}
+ .matchHead small{order:5;width:100%;font-size:11px}
+ #matchSlots{grid-template-columns:repeat(4,1fr);gap:4px}
+ #matchSlots button{font-size:11px;padding:5px 1px}
+ #matchSlots span{font-size:13px;margin-top:2px}
+ #matchNote{font-size:11px;flex-basis:100%}
+ #challenge .btn{font-size:11px;padding:6px 8px}
+ #matchGrid{grid-template-columns:repeat(3,1fr);gap:5px}
+ #btnChallenge{order:-2}
+}
+@media(max-height:520px){#challenge{overflow:auto}#matchGrid{overflow:visible}}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+ html,body{display:block;height:auto;overflow:visible;color:black;background:white}
+ body.printMatch>*:not(#matchPrint){display:none!important}
+ body.printMatch #matchPrint{display:block}
+ .printSheet{break-after:page}
+ .printSheet:last-child{break-after:auto}
+ .printSheet h2{font-size:12pt;margin:0 0 2mm}
+ .printSheet p{font-size:9pt;margin:0 0 2mm}
+ .printSheet section{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #555}
+ .printSheet figure{position:relative;margin:0;height:28mm;border:0.2mm solid #aaa;display:flex;justify-content:center}
+ .printSheet svg{height:100%;width:26mm;color:black}
+ .printSheet b{position:absolute;left:1mm;top:1mm;font:700 8pt monospace}
+}
 </style>
 </head>
 <body>
@@ -311,6 +370,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <select class="btn" id="exSel" title="难度分级例题（每档均已校验唯一解）"></select>
       <button class="btn" id="btnRules">规则</button>
       <button class="btn primary" id="btnDemo">▶ 开始演示</button>
+      <button class="btn gold" id="btnChallenge">八视角挑战</button>
       <button class="btn" id="btnCfg">配置</button>
       <button class="btn" id="btnNew">换一题</button>
       <button class="btn" id="btnReset">重置</button>
@@ -373,11 +433,30 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
   </main>
 </div>
 
+<section id="challenge" hidden aria-label="八视角挑战">
+  <div class="matchHead">
+    <strong>八视角挑战</strong><small id="matchTitle"></small>
+    <span id="matchStatus" aria-live="polite"></span>
+    <button class="btn" id="leaveMatch">返回演示</button>
+  </div>
+  <div id="matchSlots" aria-label="机位与图号"></div>
+  <div class="matchActions">
+    <span id="matchNote" role="status"></span>
+    <button class="btn" id="printCards">打印图库</button>
+    <button class="btn" id="enlarge">放大图库</button>
+    <button class="btn" id="clearMatch">清空选择</button>
+    <button class="btn gold" id="showKey" hidden>查看答案</button>
+    <button class="btn primary" id="judgeMatch">提交 8 项</button>
+  </div>
+  <div id="matchGrid"></div>
+</section>
+<div id="matchPrint"></div>
 <!-- ===== 规则说明 ===== -->
 <div class="modalMask" id="rulesModal">
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
     <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
+    <p>「八视角挑战」中，从 108 张正交投影图里给 V1–V8 各选一张。图形保持机位原来的朝向，不旋转或翻转。8 项全部正确才算完成。可打印两页无答案图库。</p>
     <h3>一、载体与编码</h3>
     <ul>
       <li>载体：标准正二十面体，20 个全等正三角形面、12 顶点、30 条棱；每个面有唯一编号 <code>F00–F19</code>，每个面与 3 个面共边相邻。</li>
@@ -673,7 +752,7 @@ const TRAJ = (function () {
   return { CAMERAS, CAM_BASIS, O, SEG, computeTrajectory, project, projectAll, resample, shapeDist };
 })();
 
-/* ---------- 4. 候选投影干扰图库（1 正例 + 99 干扰） ---------- */
+/* ---------- 4. 候选投影干扰图库（8 个机位 + 100 张干扰图） ---------- */
 const GAL = (function () {
   // bbox 居中 + 等比缩放到最长边=1（与卡片显示一致），便于按“视觉相似度”筛选干扰图
   function normPoly(poly) {
@@ -694,48 +773,55 @@ const GAL = (function () {
     }
     const s = Math.floor(rng() * 20); visited[s] = 1; path.push(s); if (!rec(s)) return null; return path;
   }
-  function generate(pathSeq, targetCam, n, seed) {
-    const rng = makeRng(seed);
-    const tr = TRAJ.computeTrajectory(pathSeq);
-    const correct = TRAJ.projectAll(tr.pts, targetCam);
-    const cands = []; const seen = new Set();
-    const sig = (poly) => normPoly(poly).map(p => Math.round(p[0] * 60) + ',' + Math.round(p[1] * 60)).join(';');
-    const tryAdd = (poly, meta, lo = 0.07, hi = 0.42) => {
-      const d = visDist(poly, correct); if (d < lo || d > hi) return false;
-      const s = sig(poly); if (seen.has(s)) return false;
-      seen.add(s); cands.push(Object.assign({ poly, vd: d }, meta)); return true;
-    };
-    // 1) 同一路径、其它 7 个视角（选错视角的典型干扰）
-    for (let ci = 0; ci < 8; ci++) {
-      if (ci === targetCam) continue;
-      const poly = TRAJ.projectAll(tr.pts, ci); const s = sig(poly); if (seen.has(s)) continue;
-      seen.add(s); cands.push({ poly, kind: 'samepath', cam: ci, vd: visDist(poly, correct) });
+  // 按投影覆盖的像素去重，不区分折片走线的先后顺序。
+  function footprint(poly) {
+    const pixels = new Set();
+    for (let i=1; i<poly.length; i++) {
+      const [x,y] = poly[i-1], dx=poly[i][0]-x, dy=poly[i][1]-y;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx,dy)*150));
+      for (let j=0;j<=n;j++) pixels.add(Math.round((x+0.5+dx*j/n)*72)*80+Math.round((y+0.5+dy*j/n)*72));
     }
-    // 2) 正解投影的镜像 / 小角度旋转（走向近似、拐点不同）
-    tryAdd(correct.map(p => [-p[0], p[1]]), { kind: 'mirror' }, 0.06, 0.6);
-    for (const deg of [8, -8, 14, -14]) {
-      const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-      tryAdd(correct.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c]), { kind: 'rot' + deg }, 0.05, 0.6);
-    }
-    // 3) 其它哈密顿路径（合法/不合法路径）的投影
-    const need = n - 1;
-    const passes = [{ lo: 0.09, hi: 0.30, camW: 0.5, max: 2400 }, { lo: 0.09, hi: 0.46, camW: 0.42, max: 4800 }];
-    let attempts = 0;
-    for (const cfg of passes) {
-      let a = 0;
-      while (cands.length < need && a < cfg.max) {
-        a++; attempts++;
-        const p = randHamilton(rng); if (!p) continue;
-        const t2 = TRAJ.computeTrajectory(p);
-        const ci = rng() < cfg.camW ? targetCam : Math.floor(rng() * 8);
-        const poly = TRAJ.projectAll(t2.pts, ci);
-        tryAdd(poly, { kind: 'path', cam: ci, path: p }, cfg.lo, cfg.hi);
-      }
-      if (cands.length >= need) break;
-    }
-    return { correct, items: cands.slice(0, need), attempts };
+    return pixels;
   }
-  return { normPoly, visDist, randHamilton, generate };
+  function similar(a,b) {
+    let hits=0;
+    for (const p of a) if (b.has(p)) hits++;
+    return hits >= .96*Math.max(a.size,b.size);
+  }
+  function distinctViews(path) {
+    const pts = TRAJ.computeTrajectory(path).pts;
+    const prints = TRAJ.CAMERAS.map((_,i)=>footprint(normPoly(TRAJ.projectAll(pts,i))));
+    return prints.every((a,i)=>prints.slice(0,i).every(b=>!similar(a,b)));
+  }
+  function generate(path,seed) {
+    const rng = makeRng((seed ^ 0x35a8c7)>>>0);
+    const items=[], prints=[];
+    function add(points, view, answer=null) {
+      const poly=normPoly(TRAJ.projectAll(points, view));
+      const pixels=footprint(poly);
+      if (prints.some(p=>similar(p,pixels))) return false;
+      prints.push(pixels);
+      items.push({poly,answer});
+      return true;
+    }
+    const pts=TRAJ.computeTrajectory(path).pts;
+    for (let i=0;i<8;i++) {
+      if (!add(pts,i,i)) throw new Error('本题有重合的机位投影，请换一题');
+    }
+    // 同一几何体上其他走满 20 面的路径，使用与答案相同的投影和绘制方式。
+    for (let t=0;t<1600 && items.length<108;t++) {
+      const other=randHamilton(rng);
+      if (!other || other.every((f,i)=>f===path[i]) || other.every((f,i)=>f===path[19-i])) continue;
+      add(TRAJ.computeTrajectory(other).pts,Math.floor(rng()*8));
+    }
+    if (items.length!==108) throw new Error('无法生成完整图库，请换一题');
+    for (let i=items.length-1;i>0;i--) {
+      const j=Math.floor(rng()*(i+1));
+      [items[i],items[j]]=[items[j],items[i]];
+    }
+    return items;
+  }
+  return { normPoly, visDist, randHamilton, generate, distinctViews };
 })();
 
 /* ---------- 5. 出题（换一题）与难度分级例题 ---------- */
@@ -799,7 +885,7 @@ const PUZZLE = (function () {
       if (!codes) continue;
       const m = metrics(codes);
       if (m.total !== 1 || m.aborted || m.wrongWithStep > 11) continue;
-      if (m.maxWrongDepth >= 8 && m.maxWrongDepth <= 15 && m.branchSteps >= 2)
+      if (m.maxWrongDepth >= 8 && m.maxWrongDepth <= 15 && m.branchSteps >= 2 && GAL.distinctViews(m.path))
         return { codes: codes.map(RULES.codeStr), targetCam: Math.floor(rng() * 8), seed };
     }
     return null;
@@ -831,7 +917,7 @@ const DEFAULT_CONFIG = {
   codes: EXAMPLES[2].codes.slice(),
   targetCam: EXAMPLES[2].targetCam,
   letterMode: 'cyclic',
-  gallerySize: 100,
+  gallerySize: 108,
   previewViews: TRAJ.CAMERAS.map((_, i) => i),
   foldMs: 560
 };
@@ -1263,7 +1349,109 @@ function setTrailOnly(on) {
   updateStageHint();
 }
 
+// 图号由题号和固定正向路线生成，切换方向或返回演示不改变图号。
+let match = null;
+const cardNo = i => String(i+1).padStart(3,'0');
+function projectionSVG(poly) {
+  const xy = poly.map(([x,y])=> (x*100).toFixed(3)+','+(-y*100).toFixed(3)).join(' ');
+  return `<svg viewBox="-62 -62 124 124" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="${xy}"/></svg>`;
+}
+function enterMatch() {
+  if (!match) {
+    let cards;
+    try { cards=GAL.generate(S.sol.path,S.seed); }
+    catch(e) { toast(e.message,'bad',3500); return; }
+    match={cards,key:TRAJ.CAMERAS.map((_,i)=>cards.findIndex(c=>c.answer===i)),
+      selected:Array(8).fill(-1),focus:0,graded:false,reveal:false};
+    $('matchGrid').innerHTML=cards.map((c,i)=>`<button class="matchCard" data-index="${i}"><i>${cardNo(i)}</i><em></em>${projectionSVG(c.poly)}</button>`).join('');
+    $('matchGrid').scrollTop=0;
+  }
+  S.replay.playing=false;
+  updateReplayUI();
+  $('matchTitle').textContent=`题号 ${S.seed}　·　108 张投影图，含 100 张干扰图`;
+  $('challenge').hidden=false;
+  $('app').inert=true;
+  renderMatch();
+}
+function renderMatch(note='') {
+  const {selected,key,focus,graded,reveal}=match;
+  const count=selected.filter(n=>n>=0).length;
+  const score=selected.filter((n,i)=>n===key[i]).length;
+  $('matchStatus').textContent=graded ? (score===8?'全部正确 · 8/8':`答对 ${score}/8`) : `已选 ${count}/8`;
+  $('matchSlots').innerHTML=TRAJ.CAMERAS.map((cam,i)=>{
+    const n=selected[i], ok=n===key[i];
+    const style=graded ? (ok?'right':'wrong') : (focus===i?'current':'');
+    const val=n<0?'待选':cardNo(n);
+    return `<button data-view="${i}" class="${style}" aria-pressed="${!graded&&focus===i}"><b>${cam.id}</b>${cam.name}<span>${graded?(ok?'✓ ':'✗ '):''}${val}${reveal&&!ok?' → '+cardNo(key[i]):''}</span></button>`;
+  }).join('');
+  $('matchGrid').querySelectorAll('button').forEach((b,i)=>{
+    const j=selected.indexOf(i), answer=key.indexOf(i);
+    const owner=reveal?answer:j;
+    b.className='matchCard'+(owner<0?'':!graded?' chosen':answer===owner?' correct':' incorrect');
+    b.querySelector('em').textContent=owner<0?'':'V'+(owner+1);
+    b.setAttribute('aria-pressed',String(owner>=0));
+  });
+  $('matchNote').textContent=note || (reveal?'已显示标准答案。箭头右侧为正确图号。':graded?
+    (score===8?'八个机位全部匹配，挑战完成！':'可修改后再提交，或查看标准答案。'):
+    `为 V${focus+1} 选图。点上方机位可改选，再点已选图片可取消。每张图限用一次。`);
+  $('clearMatch').textContent=graded?'重新挑战':'清空选择';
+  $('judgeMatch').disabled=count!==8;
+  $('judgeMatch').hidden=graded&&(score===8||reveal);
+  $('judgeMatch').textContent=graded?'修改选择':'提交 8 项';
+  $('showKey').hidden=!graded||score===8;
+  $('showKey').textContent=reveal?'查看作答':'查看答案';
+}
+function chooseCard(index) {
+  if (match.graded) return;
+  const {selected,focus}=match;
+  const owner=selected.indexOf(index);
+  if (owner>=0) {
+    selected[owner]=-1;
+    match.focus=owner;
+  } else {
+    selected[focus]=index;
+    for(let j=1;j<8;j++) if(selected[(focus+j)%8]===-1){ match.focus=(focus+j)%8; break; }
+  }
+  renderMatch();
+}
+function printGallery() {
+  $('matchPrint').innerHTML=[0,54].map(start=>`<div class="printSheet"><h2>追风捕影　八视角挑战　·　题号 ${S.seed}　·　${start?2:1} / 2</h2><p>V1 ______　V2 ______　V3 ______　V4 ______　V5 ______　V6 ______　V7 ______　V8 ______</p><section>${match.cards.slice(start,start+54).map((c,i)=>`<figure><b>${cardNo(start+i)}</b>${projectionSVG(c.poly)}</figure>`).join('')}</section></div>`).join('');
+  document.body.classList.add('printMatch');
+}
+function bindMatch(){
+  $('btnChallenge').onclick=enterMatch;
+  window.addEventListener('beforeprint',()=>{if (!$('challenge').hidden && !document.body.classList.contains('printMatch')) printGallery();});
+  $('leaveMatch').onclick=()=>{ $('challenge').hidden=true; $('app').inert=false; $('btnChallenge').focus(); };
+  $('matchGrid').onclick=e=>{const b=e.target.closest('button');if(b)chooseCard(+b.dataset.index);};
+  $('matchSlots').onclick=e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    const i=+b.dataset.view;
+    if(!match.graded){match.focus=i;renderMatch();}
+    const n=(match.reveal?match.key:match.selected)[i];
+    if(n>=0)$('matchGrid').children[n].scrollIntoView({block:'center'});
+  };
+  $('judgeMatch').onclick=()=>{
+    if(match.selected.includes(-1))return;
+    if(match.graded) match.focus=match.selected.findIndex((n,i)=>n!==match.key[i]);
+    match.graded=!match.graded; renderMatch();
+  };
+  $('showKey').onclick=()=>{ match.reveal=!match.reveal;renderMatch(); };
+  $('clearMatch').onclick=()=>{
+    match.selected.fill(-1);match.focus=0;match.graded=match.reveal=false;
+    $('matchGrid').scrollTop=0;renderMatch();
+  };
+  $('enlarge').onclick=()=>{
+    const grid=$('matchGrid'), top=grid.getBoundingClientRect().top;
+    const first=[...grid.children].find(c=>c.getBoundingClientRect().bottom>top);
+    $('enlarge').textContent=grid.classList.toggle('large')?'缩小图库':'放大图库';
+    first?.scrollIntoView({block:'start'});
+  };
+  $('printCards').onclick=()=>{printGallery();window.print();};
+  window.addEventListener('afterprint',()=>{document.body.classList.remove('printMatch');$('matchPrint').replaceChildren();});
+}
+
 function freshState() {
+  match=null;
   setTrailOnly(false);
   S.seed = CFG.seed;
   const solution = RULES.solveAll(CODES, {capPaths: 2, capNodes: 200000}).per.find(p => p.n);
@@ -1309,7 +1497,6 @@ function applyCfgFromText() {
   if (!Array.isArray(obj.codes) || obj.codes.length !== 20) errs.push('codes 必须是 20 个编码');
   else obj.codes.forEach((s, i) => { if (!/^[A-E][0-9]$/.test(String(s))) errs.push(`codes[${i}] 非法（应为 A0–E9）：${s}`); });
   if (obj.targetCam != null && !(Number.isInteger(obj.targetCam) && obj.targetCam >= 0 && obj.targetCam <= 7)) errs.push('targetCam 必须是 0–7 的整数');
-  if (obj.gallerySize != null && !(Number.isInteger(obj.gallerySize) && obj.gallerySize >= 2 && obj.gallerySize <= 200)) errs.push('gallerySize 需在 2–200');
   if (obj.letterMode != null && obj.letterMode !== 'cyclic' && obj.letterMode !== 'zero') errs.push("letterMode 只能是 'cyclic' 或 'zero'");
   if (errs.length) { setCfgStat('✗ ' + errs.join('；'), false); return; }
   RULES.setMode(obj.letterMode || CFG.letterMode);
@@ -1320,11 +1507,13 @@ function applyCfgFromText() {
     setCfgStat('未应用：' + reason + '。请确保只有一条路线能走完 20 面。', false);
     return;
   }
+  if (!GAL.distinctViews(check.per.find(p=>p.n).paths[0])) {
+    setCfgStat('未应用：有机位投影重合，无法一一匹配。',false);return;
+  }
   CFG.rulesetId = DEFAULT_CONFIG.rulesetId;
   if (obj.seed != null) CFG.seed = (obj.seed >>> 0) || 1;
   CFG.codes = obj.codes.map(String);
   CFG.targetCam = obj.targetCam != null ? obj.targetCam : CFG.targetCam;
-  CFG.gallerySize = obj.gallerySize != null ? obj.gallerySize : CFG.gallerySize;
   if (obj.letterMode != null) CFG.letterMode = obj.letterMode;
   RULES.setMode(CFG.letterMode);
   CODES = CFG.codes.map(RULES.parseCode);
@@ -1470,6 +1659,7 @@ function bindPace() {
   sync();
 }
 function bindEvents() {
+  bindMatch();
   bindPace();
   $('btnFrame').onclick = () => setTrailOnly(!frameView);
   glCanvas.addEventListener('pointerdown', e => {
@@ -1542,6 +1732,7 @@ function sceneFaceClick(face) {
 let prevNow = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
+  if (!$('challenge').hidden) { prevNow=now; return; }
   if (cameraMove) {
     const m = cameraMove, t = clamp((now - m.start) / 550, 0, 1);
     camTheta = m.theta + m.turn * easeInOut(t);
