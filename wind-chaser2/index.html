@@ -55,9 +55,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 .pillBadge .k{color:var(--cap);font-size:11px}
 .stageTip{max-width:calc(100% - 300px);position:absolute;left:14px;bottom:64px;font-size:11px;color:var(--cap);line-height:1.7;pointer-events:none;
   background:rgba(6,16,27,.6);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
-#btnFrame{pointer-events:auto;align-self:flex-start}
-#stage.trailOnly .stageTip{display:none}
-#stage.trailOnly #replayBar{left:50%;width:min(560px,95%)}
 .stageTip b{color:var(--cyan);font-weight:500}
 
 /* toast */
@@ -70,32 +67,45 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 #toast.gold{border-color:var(--gold);color:#ffe9c4}
 
 /* replay bar */
-#replayBar{position:absolute;left:calc((100% - 270px) / 2);bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 320px));
+#replayBar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,95%);
   display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(6,16,27,.82);
   border:1px solid var(--line);backdrop-filter:blur(4px)}
 #replayBar.dim{opacity:.45}
 #replayBar .rbtn{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(16,40,58,.8);color:var(--cyan);font-size:12px;display:flex;align-items:center;justify-content:center;padding:0}
 #replayBar .rbtn:hover{border-color:var(--cyan);background:rgba(26,62,88,.9)}
-#replayBar input[type=range]{flex:1;accent-color:#6fe0ff;height:18px;cursor:pointer}
+#replayBar input[type=range]{min-width:0;flex:1;accent-color:#6fe0ff;height:18px;cursor:pointer}
 #replayBar .ktxt{font-family:var(--mono);font-size:12px;color:var(--cap);min-width:64px;text-align:right;white-space:nowrap}
 
-/* 4 view windows */
-#views{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:repeat(2,118px);gap:8px}
-.vw:hover,.vw.active{outline:2px solid var(--cyan);outline-offset:1px}
-.trailOnly #views{bottom:74px}
-.compact .vw canvas,.compact .vw .lock,.trailOnly .vw canvas,.trailOnly .vw .lock{display:none}
-.compact .vw .lab,.trailOnly .vw .lab{padding:10px;font-size:12px}
-.vw{padding:0;width:118px;border-radius:10px;background:rgba(6,16,27,.84);border:1px solid var(--line);overflow:hidden;position:relative}
-.vw .lab{display:flex;justify-content:space-between;font-size:10px;color:var(--cap);padding:3px 7px 1px}
-.vw .lab b{color:var(--cyan);font-weight:600;letter-spacing:.5px}
-.vw canvas{display:block;width:118px;height:96px;background:#07131f}
-.vw.target{border-color:var(--gold);box-shadow:0 0 0 1px rgba(245,185,92,.4),0 0 18px rgba(245,185,92,.18)}
-.vw.target .lab b{color:var(--gold)}
-.vw .lock{position:absolute;inset:20px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:11px;color:var(--cap);background:rgba(5,12,20,.72);text-align:center;line-height:1.5}
-.vw .lock span{font-size:10px;opacity:.8}
-.vw .lock.hide{display:none}
-
+/* 立方体八个顶点 */
+#stage{container-type:size}
+#viewTools{position:absolute;right:14px;top:12px;width:clamp(184px,22cqw,228px)}
+#btnFrame{display:block;width:100%;font-size:15px;padding:9px 12px;letter-spacing:1px;box-shadow:0 3px 16px #0005}
+#btnFrame:hover{filter:brightness(1.1)}
+#views{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:10px}
+.vw{padding:0;min-width:0;border-radius:9px;background:#081827eb;border:1px solid var(--line);overflow:hidden}
+.vw:hover,.vw.active{outline:2px solid var(--cyan);outline-offset:0}
+.vw.active{background:#10394c}
+.vw .lab{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#b7d2e3;padding:5px 8px}
+.vw .lab b{color:var(--cyan);font:700 12px var(--mono)}
+.vw canvas{display:block;width:100%;height:clamp(48px,11cqh,86px);background:#06121f;object-fit:contain}
+.trailOnly .vw canvas{display:none}
+.trailOnly .lab{padding:10px 8px}
+@container (max-width:800px) or (max-height:540px){
+  #viewTools{inset:0;width:auto;pointer-events:none}
+  #btnFrame{position:absolute;right:10px;top:10px;width:auto;pointer-events:auto}
+  #views{position:absolute;bottom:61px;right:50%;transform:translateX(50%);width:min(440px,96%);grid-template-columns:repeat(4,1fr);gap:5px;pointer-events:auto}
+  #views canvas{display:none}
+  #views .lab{padding:7px 5px}
+  #gl{height:calc(100% - 88px)}
+  #stageHintBadge{display:none}
+  .stageBadge{top:10px;left:8px}
+  .pillBadge{padding:6px;gap:4px}
+  #btnFrame{font-size:13px;padding:7px 10px}
+}
+@container (max-width:355px){
+  .pillBadge .k:first-child,#seedTxt,#seedTxt+.k{display:none}
+  #views .lab{font-size:10px;padding:7px 3px}
+}
 /* ---------- console ---------- */
 #console{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line2)}
 .tabs{display:flex;flex:0 0 44px;border-bottom:1px solid var(--line2)}
@@ -234,15 +244,20 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 .resBtns .btn{padding:10px 18px;font-size:13px}
 
 /* responsive portrait-ish */
-@media (max-aspect-ratio: 1/1){
-  #app{min-width:0}
-  main{grid-template-columns:1fr;grid-template-rows:46vh minmax(0,1fr)}
+@media (max-aspect-ratio: 1/1), (max-width:979px){
+  #app{min-width:0;min-height:0;height:100dvh}
+  main{grid-template-columns:100%;grid-template-rows:max(330px,52vh) minmax(180px,1fr);overflow:auto}
   #console{border-left:0;border-top:1px solid var(--line2)}
-  #views,#views.compact,.trailOnly #views{top:10px;right:8px;bottom:auto;grid-template-columns:76px;gap:4px}
-  #views .vw{width:76px}
-  #views .vw .lab{padding:7px 4px;font-size:10px}
-  #views canvas,#views .lock,.stageTip{display:none}
-  #replayBar{left:50%;width:94%}
+  .brand .rs,.hstat .chip{display:none}
+}
+@media (max-width:700px){
+  header{height:auto;flex:0 0 auto;padding:6px 8px;flex-wrap:wrap;gap:5px}
+  .brand{display:none}
+  .hstat{width:100%;flex-wrap:wrap;justify-content:center;gap:5px}
+  .hstat .btn{padding:6px 4px}
+  .hstat #exSel{width:82px;padding:6px 3px}
+  .hstat #btnDemo{min-width:84px}
+  #btnDemo{order:-1}
 }
 @media (max-width:1180px){
   .brand .sub{display:none}
@@ -302,10 +317,12 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <div class="stageBadge">
         <div class="pillBadge"><span class="k">题号</span><b id="seedTxt">—</b><span class="k">·</span><span class="k">线路</span><b id="targetTxt"></b></div>
         <div class="pillBadge" id="stageHintBadge"><span id="stageHint">拖动旋转视角 · 滚轮缩放 · 点击三角面选择起点</span></div>
-        <button class="btn primary" id="btnFrame" hidden>隐藏框架</button>
       </div>
       <div id="liveCode" aria-label="当前携带码"></div>
-      <div id="views"></div>
+      <div id="viewTools">
+        <button class="btn gold" id="btnFrame" aria-pressed="false">只看轨迹</button>
+        <div id="views" role="group" aria-label="正方体八个顶点视角"></div>
+      </div>
       <div id="replayBar" class="dim">
         <button class="rbtn" id="rPrev" title="上一步">◀◀</button>
         <button class="rbtn" id="rPlay" title="回放">▶</button>
@@ -354,7 +371,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 <div class="modalMask" id="rulesModal">
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
-    <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点击四个视角、拖动旋转或隐藏框架。</p>
+    <p>选择方向后点「开始演示」。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏框架，尚未开始演示时可直接预览完整线路。</p>
     <h3>一、载体与编码</h3>
     <ul>
       <li>载体：标准正二十面体，20 个全等正三角形面、12 顶点、30 条棱；每个面有唯一编号 <code>F00–F19</code>，每个面与 3 个面共边相邻。</li>
@@ -809,7 +826,7 @@ const DEFAULT_CONFIG = {
   targetCam: EXAMPLES[2].targetCam,
   letterMode: 'cyclic',
   gallerySize: 100,
-  previewViews: [0, 2, 4, 6],
+  previewViews: TRAJ.CAMERAS.map((_, i) => i),
   foldMs: 560
 };
 let CFG = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
@@ -1094,7 +1111,7 @@ function updateScenePerFrame(dt) {
   }
   // 轨迹
   if (S.traj && S.startFace != null) {
-    const cnt = Math.min(trailMax, frameTrailCount(S.viewK)); const pts = S.traj.pts;
+    const cnt = Math.min(trailMax, frameView && S.phase === "ready" ? S.traj.pts.length : frameTrailCount(S.viewK)); const pts = S.traj.pts;
     for (let i = 0; i < cnt; i++) { const p = pts[i].p; trailPos[i * 3] = p[0]; trailPos[i * 3 + 1] = p[1]; trailPos[i * 3 + 2] = p[2]; }
     trailGeo.setDrawRange(0, cnt); trailAttr.needsUpdate = true;
     trailLine.visible = cnt > 1; trailDots.visible = frameView ? cnt > 0 : cnt > 1;
@@ -1159,7 +1176,7 @@ function updateStep() {
   renderLog();
 }
 function updateStageHint() {
-  $('stageHint').textContent = (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
+  $('stageHint').textContent = frameView && S.phase === 'ready' ? '完整轨迹预览 · 拖动旋转 · 滚轮缩放' : (S.phase === 'done' ? '演示完成' : S.replay.playing ? '演示中' : '单面翻折') + ' · 点视角切换 · 拖动旋转 · 滚轮缩放';
 }
 function setTrailOnly(on) {
   if (on === !!frameView) return;
@@ -1175,7 +1192,8 @@ function setTrailOnly(on) {
   }
   world.visible = !on;
   $('stage').classList.toggle('trailOnly', on);
-  $('btnFrame').textContent = on ? '显示框架' : '隐藏框架';
+  $('btnFrame').textContent = on ? '显示框架' : '只看轨迹';
+  $('btnFrame').setAttribute('aria-pressed', String(on));
   updateCamera3();
   updateReplayUI();
   updateStageHint();
@@ -1273,7 +1291,7 @@ function buildExSel() {
   syncExSel();
 }
 
-/* 4 视角小窗 */
+/* 八个顶点视角 */
 function buildViewsDOM() {
   const v = $('views'); v.innerHTML = '';
   CFG.previewViews.forEach(ci => {
@@ -1281,15 +1299,12 @@ function buildViewsDOM() {
     const d = document.createElement('button'); d.className = 'vw';
     d.title = '转到 ' + cm.id + ' ' + cm.name + ' · 可继续拖动';
     d.onclick = () => moveToView(ci); d.dataset.cam = ci;
-    d.innerHTML = `<div class="lab"><b>${cm.id}</b><span>${cm.name}</span></div><canvas width="236" height="192"></canvas><div class="lock"><b>🔒</b><span>锁定路径后揭晓</span></div>`;
+    d.innerHTML = `<div class="lab"><b>${cm.id}</b><span>${cm.name}</span></div><canvas width="236" height="192"></canvas>`;
+    d.setAttribute('aria-pressed','false');
     v.appendChild(d);
   });
-  updateViewsState();
 }
 function viewsVisible() { return !!S.viewCache && !frameView; }
-function updateViewsState() {
-  document.querySelectorAll('#views .lock').forEach(el => el.classList.add('hide'));
-}
 function buildViewCache() {
   if (!S.traj) { S.viewCache = null; return; }
   S.viewCache = CFG.previewViews.map(ci => {
@@ -1301,8 +1316,9 @@ function buildViewCache() {
 }
 function drawViewsFrame() {
   const cnt = frameTrailCount(S.viewK);
+  if (S.viewCache.lastCount === cnt) return;
+  S.viewCache.lastCount = cnt;
   document.querySelectorAll('#views .vw').forEach((el, i) => {
-    if (el.querySelector('.lock:not(.hide)')) return;
     const c = S.viewCache[i]; if (!c) return;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
     ctx.clearRect(0, 0, w, h);
@@ -1326,7 +1342,7 @@ function updateReplayUI() {
     S.phase = phase;
     $('btnDemo').textContent = {playing:'Ⅱ 暂停演示',done:'↻ 再演示一次',paused:'▶ 继续演示',ready:'▶ 开始演示'}[phase];
     $('replayBar').classList.remove('dim');
-    $('btnFrame').hidden = false;
+
     updateStageHint();
   }
   updateStep();
