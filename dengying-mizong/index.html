@@ -274,7 +274,7 @@ dialog b {color:var(--gold)}
   <div class="row between"><h2 id="guideTitle">玩法说明</h2><button id="close" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
   <p>按下一个按钮算一步。用 <b>6 步</b>让每盏灯都与目标一致，按钮可以重复使用。超过 6 步后仍可练习。</p>
   <p id="guideRules"></p>
-  <p>箭头指向灯的移动方向。镜像按从外到内的顺序演示。原地反转时，<b>＋</b> 表示亮起，<b>−</b> 表示熄灭。点「慢放」可重看上一步，不计步数。</p>
+  <p>箭头指向灯的移动方向。镜像时，整盘的灯同时沿左右或上下方向对调。原地反转时，<b>＋</b> 表示亮起，<b>−</b> 表示熄灭。点「慢放」可重看上一步，不计步数。</p>
   <p>关闭「显示规则」可以自己推理。切换尺寸会保留各盘面的进度。「换一题」会替换当前尺寸的题目。</p>
   <p><b>1 – 6</b> 操作按钮　<b>Backspace</b> 撤销　<b>R</b> 重置</p>
 </dialog>
@@ -462,28 +462,18 @@ function playNext() {
   motionStatus();
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&!slow;
-  const groups=mirror?Math.floor(n/2):1;
-  const duration=(slow?1.9:1)*(mirror?720:rule.flip?1000:1100);
+  const duration=(slow?1.9:1)*(mirror?850:rule.flip?1000:1100);
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*(3-2*x);
   const symbol=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-  let active=-1, tracks=[];
-  // 镜像时成对演示，从外向内交换。两条相反的弧线分开来回方向。
-  function showGroup(group) {
-    active=group;
-    lines.replaceChildren();
-    tracks=[];
+  // 所有灯共用一条时间轴。镜像时，同一行或列只画一对引导线。
+  const tracks=[];
+  if(rule.map) {
     rule.map.forEach((dest,source)=>{
       if(dest===source) return;
       const from=reverse?dest:source, to=reverse?source:dest;
       const axis=index===2?from%n:Math.floor(from/n);
-      const order=mirror?Math.min(axis,n-1-axis):0;
       const orb=orbs[from];
-      orb.classList.remove('moving');
-      orb.replaceChildren();
-      orb.style.transform='';
-      orb.classList.toggle('on',(order<group?after:before)[from]==='1');
-      if(order!==group) return;
       const a=centers[from], b=centers[to];
       const dx=b.x-a.x,dy=b.y-a.y;
       const bend=mirror?pitch*.25:0;
@@ -491,7 +481,7 @@ function playNext() {
       const midX=a.x+dx/2+bx,midY=a.y+dy/2+by;
       const angle=Math.atan2(dy,dx)*180/Math.PI;
       const arrow=Math.max(10,Math.min(24,pitch*.13));
-      lines.insertAdjacentHTML('beforeend',`
+      if(!mirror || axis===0 || axis===n-1) lines.insertAdjacentHTML('beforeend',`
         <path class="rail" stroke-width="${arrow*.31}" opacity=".75"
           d="M${a.x} ${a.y} Q${a.x+dx/2+2*bx} ${a.y+dy/2+2*by} ${b.x} ${b.y}"/>
         <path class="tip" stroke-width="${arrow*.36}" transform="translate(${midX} ${midY}) rotate(${angle})"
@@ -502,17 +492,18 @@ function playNext() {
       tracks.push({orb,dx,dy,bx,by});
     });
   }
-  function shift(group,p) {
-    if(group!==active) showGroup(group);
+  function shift(p) {
     const t=reduced?0:ease(clamp((p-.16)/.68));
     const strength=reduced?1:clamp(Math.min(p,1-p)/.16);
     lines.style.opacity=strength;
     for(const orb of orbs) orb.style.opacity=orb.classList.contains('moving')?1:1-.62*strength;
+    const arc=4*t*(1-t);
+    const scale=1-(mirror ? .51 : .34)*strength;
+    // 经过中轴时仅沿运动方向压缩，避免同向的灯互相遮挡。
+    const across=mirror ? Math.min(scale,Math.max(.055,Math.abs(1-2*t))) : scale;
     for(const {orb,dx,dy,bx,by} of tracks) {
-      const arc=4*t*(1-t);
       const x=(dx*t+bx*arc)*100/size,y=(dy*t+by*arc)*100/size;
-      const scale=1-(mirror ? .51 : .34)*strength;
-      orb.style.transform=`translate(${x}%,${y}%) scale(${scale})`;
+      orb.style.transform=`translate(${x}%,${y}%) scale(${dx?across:scale},${dy?across:scale})`;
       orb.firstChild.style.opacity=strength;
     }
   }
@@ -534,7 +525,7 @@ function playNext() {
   function tick(now) {
     started??=now;
     const elapsed=(now-started)/duration;
-    if(elapsed>=groups) {
+    if(elapsed>=1) {
       layer.remove();
       board.classList.remove('playing');
       $('controls').children[index].classList.remove('playing-key');
@@ -544,7 +535,7 @@ function playNext() {
       return;
     }
     if(rule.flip) flip(elapsed);
-    else shift(Math.floor(elapsed),elapsed%1);
+    else shift(elapsed);
     frameId=requestAnimationFrame(tick);
   }
   frameId=requestAnimationFrame(tick);
