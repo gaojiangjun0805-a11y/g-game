@@ -376,6 +376,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
       <li>每个三角面 = 一枚代码：字母 <code>A / B / C / D / E</code> + 数字 <code>0–9</code>（如 <code>B7</code>）。</li>
       <li>移动方式：<b>单面翻折</b>——起点面是一块刚性三角折片；每一步只把这块折片沿「当前面与下一面的公共边」翻折过去，翻完与下一个面完全重合，折片重心随之从当前面心划弧落到下一面心。</li>
     </ul>
+    <p>例题和随机题的 20 个编码互不重复，A–E 各出现 4 次，0–9 各出现 2 次。所有起点中，只有一条路线能走完 20 面。</p>
     <h3>二、通行校验与合并演算</h3>
     <p>只有与折片当前所在面共边的相邻面才能翻过去；通行前提是「<b>字母相同 或 数字相同</b>」。每走一步，折片落在面的代码与当前「携带码」做一次合并演算，结果成为新的携带码，用于下一步判定：</p>
     <table>
@@ -742,20 +743,38 @@ const GAL = (function () {
 /* ---------- 5. 出题（换一题）与难度分级例题 ---------- */
 const PUZZLE = (function () {
   const ALL = []; for (let l = 0; l < 5; l++) for (let d = 0; d < 10; d++) ALL.push({ l, d });
+  // 每个字母 4 次、每个数字 2 次，编码不重复。连续同类匹配最多两步。
   function buildAlong(rng, path) {
-    const codes = new Array(20); let carried = { l: Math.floor(rng() * 5), d: Math.floor(rng() * 10) };
-    codes[path[0]] = carried;
-    for (let k = 1; k < 20; k++) {
-      const opts = ALL.filter(c => c.l === carried.l || c.d === carried.d);
-      const c = opts[Math.floor(rng() * opts.length)];
-      codes[path[k]] = c; carried = RULES.merge(carried, c);
+    const codes = new Array(20), used = new Set();
+    const letters = new Uint8Array(5), digits = new Uint8Array(10);
+    let budget = 250;
+    function fill(k, carried, last, run) {
+      if (k === 20) return true;
+      if (--budget < 0) return false;
+      const opts = [];
+      for (const c of ALL) {
+        if (used.has(c) || letters[c.l] === 4 || digits[c.d] === 2) continue;
+        if (k && (c.l === carried.l) === (c.d === carried.d)) continue;
+        const kind = !k ? null : c.l === carried.l ? 'letter' : 'digit';
+        if (kind === last && run >= 2) continue;
+        opts.push({ c, kind, score: rng() + letters[c.l] * .14 + digits[c.d] * .25 });
+      }
+      opts.sort((a, b) => a.score - b.score);
+      for (const { c, kind } of opts) {
+        codes[path[k]] = c;
+        used.add(c); letters[c.l]++; digits[c.d]++;
+        if (fill(k + 1, k ? RULES.merge(carried, c) : c, kind, kind === last ? run + 1 : 1)) return true;
+        used.delete(c); letters[c.l]--; digits[c.d]--;
+        if (budget <= 0) break;
+      }
+      return false;
     }
-    return codes;
+    return fill(0, null, null, 0) ? codes : null;
   }
   // 难度画像：需要 codes 已解析为 {l,d}
   function metrics(codes) {
     const res = RULES.solveAll(codes, { capPaths: 2, capNodes: 120000 });
-    if (res.total !== 1) return { total: res.total };
+    if (res.total !== 1 || res.per.some(p => p.aborted)) return { total: res.total, aborted: res.per.some(p => p.aborted) };
     const sol = res.per.find(p => p.n > 0).paths[0];
     const visited = new Set([sol[0]]); let carried = codes[sol[0]]; let branchSteps = 0, branchTotal = 0;
     for (let k = 1; k < 20; k++) {
@@ -772,29 +791,18 @@ const PUZZLE = (function () {
       offPartial, branchSteps, branchTotal, aborted: res.per.some(p => p.aborted)
     };
   }
-  // 换一题：唯一解 + 困难档（假起点多、能走很深、正解路径上有多处合法岔路）
+  // 从所有起点验解，限制能随意起步的面数，同时保留需要推理的岔路。
   function pick(seed) {
-    let s = seed;
-    for (let round = 0; round < 8; round++) {
-      const rng = makeRng(s + round * 7919 + 1);
-      for (let t = 0; t < 500; t++) {
-        const p = GAL.randHamilton(rng); if (!p || p.length < 20) continue;
-        const codes = buildAlong(rng, p);
-        const res = RULES.solveAll(codes, { capPaths: 2, capNodes: 40000 });
-        if (res.total !== 1 || res.per.some(x => x.aborted)) continue;
-        const wrong = res.per.filter(x => x.n === 0);
-        const maxWrong = Math.max.apply(null, wrong.map(x => x.maxDepth));
-        const offPartial = res.per.reduce((a, x) => a + x.partialCount, 0) - 19;
-        // 正解路径上的合法岔路步数
-        const sol = res.per.find(x => x.n > 0).paths[0]; const vis = new Set([sol[0]]); let car = codes[sol[0]]; let bSteps = 0;
-        for (let k = 1; k < 20; k++) {
-          const opts = G.ADJ[sol[k - 1]].filter(x => !vis.has(x) && RULES.legal(car, codes[x]));
-          if (opts.length > 1) bSteps++;
-          vis.add(sol[k]); car = RULES.merge(car, codes[sol[k]]);
-        }
-        if (maxWrong >= 10 && maxWrong <= 16 && offPartial >= 150 && offPartial <= 900 && bSteps >= 2)
-          return { codes: codes.map(RULES.codeStr), targetCam: Math.floor(rng() * 8), seed: s + round * 7919 + 1 };
-      }
+    const rng = makeRng(seed);
+    for (let t = 0; t < 500; t++) {
+      const path = GAL.randHamilton(rng);
+      if (!path) continue;
+      const codes = buildAlong(rng, path);
+      if (!codes) continue;
+      const m = metrics(codes);
+      if (m.total !== 1 || m.aborted || m.wrongWithStep > 11) continue;
+      if (m.maxWrongDepth >= 8 && m.maxWrongDepth <= 15 && m.branchSteps >= 2)
+        return { codes: codes.map(RULES.codeStr), targetCam: Math.floor(rng() * 8), seed };
     }
     return null;
   }
@@ -803,33 +811,27 @@ const PUZZLE = (function () {
 
 /* ---------- 5b. 难度分级预设例题（全部唯一解；默认 = 困难档） ---------- */
 const EXAMPLES = [
-  { tier: '入门', seed: 40779348, targetCam: 5,
-    codes: ['A9', 'A6', 'B0', 'C7', 'B3', 'B8', 'B1', 'D3', 'A8', 'D3', 'B8', 'C7', 'D8', 'E2', 'D4', 'D3', 'E9', 'C3', 'A9', 'C1'],
-    stats: { maxWrongDepth: 4, deepStarts: 0, offPartial: 36, branchSteps: 2 },
-    tip: '假起点最多走 4 步就卡死，正解路径上只有 2 步需要甄别岔路——适合熟悉规则。' },
-  { tier: '进阶', seed: 40652644, targetCam: 7,
-    codes: ['D2', 'B2', 'C7', 'B0', 'D7', 'D8', 'E3', 'D0', 'B0', 'E6', 'D7', 'E5', 'B1', 'D6', 'B5', 'B8', 'A9', 'E1', 'B9', 'E8'],
-    stats: { maxWrongDepth: 8, deepStarts: 7, offPartial: 115, branchSteps: 5 },
-    tip: '7 个假起点能撑过 5 步，正解路径上有 5 步存在合法岔路——必须往后看两步。' },
-  { tier: '困难', seed: 43424294, targetCam: 1,
-    codes: ['D3', 'B3', 'D0', 'D1', 'D7', 'C3', 'D8', 'A4', 'C1', 'D3', 'C6', 'D9', 'D7', 'E4', 'D6', 'D5', 'C4', 'C9', 'C2', 'C2'],
-    stats: { maxWrongDepth: 15, deepStarts: 16, offPartial: 328, branchSteps: 4 },
-    tip: '20 个起点全部能起步，16 个能走到第 5 步以后，最深的陷阱走到第 15 面才断——默认题。' },
-  { tier: '专家', seed: 28663278, targetCam: 5,
-    codes: ['B5', 'B5', 'D2', 'C1', 'D7', 'E6', 'D2', 'E9', 'D5', 'C4', 'D7', 'E2', 'D1', 'E7', 'D8', 'A5', 'E0', 'E3', 'D7', 'A2'],
-    stats: { maxWrongDepth: 17, deepStarts: 16, offPartial: 505, branchSteps: 3 },
-    tip: '最深陷阱走到第 17 面才断，共 505 条合法前缀，其中只有 1 条能通到第 20 面。' },
-  { tier: '极限', seed: 29051309, targetCam: 4,
-    codes: ['D4', 'D0', 'E1', 'D9', 'E5', 'D8', 'D0', 'E3', 'E5', 'D0', 'E6', 'D5', 'E1', 'E5', 'E3', 'D9', 'E2', 'D3', 'E5', 'D6'],
-    stats: { maxWrongDepth: 19, deepStarts: 19, offPartial: 1819, branchSteps: 5 },
-    tip: '20 个起点里 19 个都能走到第 5 面以后、且最深的差一步走满 20 面；1819 条合法前缀只出一条正解。' }
+  { tier: '入门', seed: 5200101, targetCam: 5,
+    codes: ['A3', 'B2', 'E5', 'D4', 'E9', 'D0', 'C6', 'D3', 'A6', 'B7', 'D8', 'C2', 'B8', 'C5', 'A7', 'E1', 'A1', 'C4', 'E0', 'B9'] },
+  { tier: '进阶', seed: 5200102, targetCam: 7,
+    codes: ['A4', 'A5', 'B9', 'E4', 'E7', 'E0', 'A1', 'C3', 'C2', 'A6', 'C6', 'D2', 'D3', 'B7', 'E8', 'C8', 'B5', 'B0', 'D1', 'D9'] },
+  { tier: '困难', seed: 5200103, targetCam: 1,
+    codes: ['C0', 'D3', 'A0', 'D2', 'B3', 'E2', 'B5', 'D5', 'C6', 'E7', 'B8', 'C7', 'A9', 'A6', 'B4', 'C4', 'E1', 'E9', 'D1', 'A8'] },
+  { tier: '专家', seed: 5200104, targetCam: 5,
+    codes: ['E1', 'C3', 'C5', 'D0', 'C2', 'D4', 'E2', 'B7', 'C6', 'A0', 'A9', 'E3', 'D8', 'B4', 'B1', 'A6', 'B9', 'D5', 'E8', 'A7'] },
+  { tier: '极限', seed: 5200105, targetCam: 4,
+    codes: ['C7', 'A9', 'C2', 'D5', 'D0', 'C9', 'C4', 'E7', 'E8', 'E1', 'D3', 'B8', 'B5', 'A6', 'D4', 'B2', 'B3', 'A0', 'A1', 'E6'] }
 ];
-/* ---------- 6. 唯一配置源 & 运行时状态 ---------- */
+// 零基模式按相同数值重映射字母，保证预设题的合法路径不变。
+function exampleCodes(e) {
+  if (RULES.getMode() === 'cyclic') return e.codes.slice();
+  return e.codes.map(s => RULES.LETTERS[(RULES.parseCode(s).l + 1) % 5] + s[1]);
+}
 const DEFAULT_CONFIG = {
   rulesetId: 'ZFY-DUO-v2.0',
-  seed: 43424294,
-  codes: ['D3', 'B3', 'D0', 'D1', 'D7', 'C3', 'D8', 'A4', 'C1', 'D3', 'C6', 'D9', 'D7', 'E4', 'D6', 'D5', 'C4', 'C9', 'C2', 'C2'],
-  targetCam: 1,
+  seed: EXAMPLES[2].seed,
+  codes: EXAMPLES[2].codes.slice(),
+  targetCam: EXAMPLES[2].targetCam,
   letterMode: 'cyclic',
   gallerySize: 100,
   previewViews: [0, 2, 4, 6],
@@ -1301,7 +1303,7 @@ function newQuestion() {
 
 function loadExample(i) {
   const e = EXAMPLES[i]; if (!e) return;
-  CFG.seed = e.seed; CFG.targetCam = e.targetCam; CFG.codes = e.codes.slice();
+  CFG.seed = e.seed; CFG.targetCam = e.targetCam; CFG.codes = exampleCodes(e);
   CODES = CFG.codes.map(RULES.parseCode);
   freshState();
   toast(`已载入「${e.tier}」例题 · 题号 ${e.seed} · 目标视角 ${TRAJ.CAMERAS[S.targetCam].id}（${TRAJ.CAMERAS[S.targetCam].name}）`, 'gold', 2800);
@@ -1323,6 +1325,14 @@ function applyCfgFromText() {
   if (obj.gallerySize != null && !(Number.isInteger(obj.gallerySize) && obj.gallerySize >= 2 && obj.gallerySize <= 200)) errs.push('gallerySize 需在 2–200');
   if (obj.letterMode != null && obj.letterMode !== 'cyclic' && obj.letterMode !== 'zero') errs.push("letterMode 只能是 'cyclic' 或 'zero'");
   if (errs.length) { setCfgStat('✗ ' + errs.join('；'), false); return; }
+  RULES.setMode(obj.letterMode || CFG.letterMode);
+  const check = RULES.solveAll(obj.codes.map(RULES.parseCode), { capPaths: 2, capNodes: 200000 });
+  RULES.setMode(CFG.letterMode);
+  if (check.per.some(p => p.aborted) || check.total !== 1) {
+    const reason = check.per.some(p => p.aborted) ? '未能完成校验' : check.total ? '存在多条完整路线' : '没有完整路线';
+    setCfgStat('未应用：' + reason + '。请确保只有一条路线能走完 20 面。', false);
+    return;
+  }
   CFG.rulesetId = DEFAULT_CONFIG.rulesetId;
   if (obj.seed != null) CFG.seed = (obj.seed >>> 0) || 1;
   CFG.codes = obj.codes.map(String);
@@ -1332,9 +1342,7 @@ function applyCfgFromText() {
   RULES.setMode(CFG.letterMode);
   CODES = CFG.codes.map(RULES.parseCode);
   freshState();
-  const r = RULES.solveAll(CODES, { capPaths: 4, capNodes: 200000 });
-  if (r.total === 1) setCfgStat(`✓ 已应用并重开：校验通过 —— 唯一解，合法起点 ${r.solStarts.map(faceName).join('、')}（1 条哈密顿路径）`, true);
-  else setCfgStat(`已应用并重开；⚠ 该编码表有 ${r.total} 条哈密顿路径（标准题应为 1 条），仅供试验`, false);
+  setCfgStat('✓ 已应用并重开：仅有一条路线能走完 20 面。', true);
 }
 
 /* ---------- 11. UI 渲染 ---------- */
@@ -1770,7 +1778,7 @@ window.ZFY_DUO = {
   solve: () => { const r = RULES.solveAll(CODES, { capPaths: 8, capNodes: 400000 }); const m = r.total === 1 ? PUZZLE.metrics(CODES) : null; return { total: r.total, solStarts: r.solStarts, paths: r.per.filter(p => p.n > 0).map(p => p.paths), maxWrongDepth: Math.max.apply(null, r.per.filter(p => !p.n).map(p => p.maxDepth)), wrongWithStep: r.per.filter(p => !p.n && p.partialCount > 0).length, metrics: m }; },
   getLogText: logText,
   getGalleryMeta: () => S.gal ? S.gal.items.map(it => ({ idx: it.idx, kind: it.kind, cam: it.cam, correct: !!it.isCorrect })) : null,
-  getExamples: () => EXAMPLES.map(e => ({ tier: e.tier, seed: e.seed, targetCam: e.targetCam, codes: e.codes.slice(), stats: Object.assign({}, e.stats) })),
+  getExamples: () => EXAMPLES.map(e => ({ tier: e.tier, seed: e.seed, targetCam: e.targetCam, codes: exampleCodes(e), stats: PUZZLE.metrics(exampleCodes(e).map(RULES.parseCode)) })),
   loadExample: (i) => loadExample(i),
   setFoldMs: (ms) => { CFG.foldMs = clamp(+ms || 560, 20, 3000); },
   getGeomInfo: geomInfo,
