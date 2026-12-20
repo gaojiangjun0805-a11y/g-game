@@ -471,7 +471,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
 <div class="modalMask" id="rulesModal">
   <div class="modal">
     <h2>玩法规则 <small id="rulesRid">ZFY-DUO-v2.0</small></h2>
-    <p>选手自行寻找两个端点。在立体图或面板上任选一面起步，按合并规则逐面前进，不可重复。走到死路可以撤回或重新选起点。走完 20 面即完成。</p>
+    <p>选手自行寻找两个端点。在立体图或面板上任选一面起步，按合并规则逐面前进，不可重复。即使起点选对，中途也有多处能连续走很多步的错路。走到死路可以撤回或重新选起点。走完 20 面即完成。</p>
     <p>主持人点「演示答案」后可切换正向和反向回放。每次落到新面，金色标记更新为合成后的携带码。走完 19 步后停在完整线路上，可点 V1–V8 切换到正方体任一顶点，停稳后可继续拖动。点击右上方「只看轨迹」隐藏正二十面体，保留外层正方体、八个机位和轨迹，尚未开始演示时可直接预览完整线路。</p>
     <p>「八视角挑战」中，从 108 张正交投影图里给 V1–V8 各选一张。图形保持机位原来的朝向，不旋转或翻转。8 项全部正确才算完成。可打印两页无答案图库。</p>
     <h3>一、载体与编码</h3>
@@ -506,7 +506,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(392px,31vw,48
     <h2>主持人出题</h2>
     <div class="hostSetup">
       <h3>线路干扰难度</h3>
-      <p>面数表示从错误起点出发，最长一条岔路能走到第几面，含出发面。所有错误路线都会在走满 20 面前中断。</p>
+      <p>选对起点后，正确路线中途至少有 3 处岔路。步数从离开正确路线的那一步算起，不含此前走对的部分。所有错误分支最终都会中断，仅有一条路线能走满 20 面。</p>
+      <p id="difficultyInfo"></p><p id="currentInfo" style="color:var(--cyan)"></p>
       <div class="row"><select class="btn" id="hostLevel" aria-label="线路干扰难度"></select><select class="btn" id="hostStart" aria-label="指定正确起点"></select><button class="btn primary" id="hostGenerate">生成新题</button></div>
     </div>
     <h3>手动配置</h3>
@@ -853,34 +854,30 @@ const GAL = (function () {
 
 /* ---------- 5. 出题（换一题）与难度分级例题 ---------- */
 const PUZZLE = (function () {
-  const ALL = []; for (let l = 0; l < 5; l++) for (let d = 0; d < 10; d++) ALL.push({ l, d });
-  // 每个字母 4 次、每个数字 2 次，编码不重复。连续同类匹配最多两步。
-  function buildAlong(rng, path) {
-    const codes = new Array(20), used = new Set();
-    const letters = new Uint8Array(5), digits = new Uint8Array(10);
-    let budget = 250;
-    function fill(k, carried, last, run) {
-      if (k === 20) return true;
-      if (--budget < 0) return false;
-      const opts = [];
-      for (const c of ALL) {
-        if (used.has(c) || letters[c.l] === 4 || digits[c.d] === 2) continue;
-        if (k && (c.l === carried.l) === (c.d === carried.d)) continue;
-        const kind = !k ? null : c.l === carried.l ? 'letter' : 'digit';
-        if (kind === last && run >= 2) continue;
-        opts.push({ c, kind, score: rng() + letters[c.l] * .14 + digits[c.d] * .25 });
+  // 在正确前缀上试走每一条错误边。已走的面不可再次使用，长度从错误边算起。
+  function forkDepths(codes,path) {
+    function depth(cur,seen,carry) {
+      let best=0;
+      for(const f of G.ADJ[cur]) {
+        if(seen & (1<<f)) continue;
+        const next=RULES.merge(carry,codes[f]);
+        if(next) best=Math.max(best,1+depth(f,seen|(1<<f),next));
       }
-      opts.sort((a, b) => a.score - b.score);
-      for (const { c, kind } of opts) {
-        codes[path[k]] = c;
-        used.add(c); letters[c.l]++; digits[c.d]++;
-        if (fill(k + 1, k ? RULES.merge(carried, c) : c, kind, kind === last ? run + 1 : 1)) return true;
-        used.delete(c); letters[c.l]--; digits[c.d]--;
-        if (budget <= 0) break;
-      }
-      return false;
+      return best;
     }
-    return fill(0, null, null, 0) ? codes : null;
+    let seen=1<<path[0], carry=codes[path[0]];
+    const forks=[];
+    for(let i=1;i<path.length-1;i++) {
+      const cur=path[i];
+      seen|=1<<cur;
+      carry=RULES.merge(carry,codes[cur]);
+      for(const f of G.ADJ[cur]) {
+        if(f===path[i+1] || (seen & (1<<f))) continue;
+        const next=RULES.merge(carry,codes[f]);
+        if(next) forks.push({at:i+1,steps:1+depth(f,seen|(1<<f),next)});
+      }
+    }
+    return forks;
   }
   // 难度画像：需要 codes 已解析为 {l,d}
   function metrics(codes) {
@@ -897,44 +894,283 @@ const PUZZLE = (function () {
     const wrong = res.per.filter(p => p.n === 0);
     const offPartial = res.per.reduce((a, p) => a + p.partialCount, 0) - 19;
     return {
-      total: 1, path: sol, start: sol[0], maxWrongDepth: Math.max.apply(null, wrong.map(p => p.maxDepth)),
+      total: 1, path: sol, forks:forkDepths(codes,sol), start: sol[0], maxWrongDepth: Math.max.apply(null, wrong.map(p => p.maxDepth)),
       wrongWithStep: wrong.filter(p => p.partialCount > 0).length, deepStarts: wrong.filter(p => p.maxDepth >= 5).length,
       offPartial, branchSteps, branchTotal, aborted: res.per.some(p => p.aborted)
     };
   }
-  // 从所有起点验解，限制能随意起步的面数，同时保留需要推理的岔路。
   const bands=[[3,5],[6,9],[10,13],[14,17],[19,19]];
-  function pick(seed,level=2,start=null) {
+  const minSteps=[4,5,6,7,8];
+  function qualifies(m,level){
     const [lo,hi]=bands[level];
-    const rng = makeRng(seed);
-    for (let t = 0; t < 500; t++) {
-      const path = GAL.randHamilton(rng,60000,start);
-      if (!path) continue;
-      const codes = buildAlong(rng, path);
-      if (!codes) continue;
-      const m = metrics(codes);
-      if (m.total !== 1 || m.aborted || m.wrongWithStep > 12) continue;
-      if (m.maxWrongDepth >= lo && m.maxWrongDepth <= hi && m.branchSteps >= Math.min(level,2) && GAL.distinctViews(m.path))
-        return { codes: codes.map(RULES.codeStr), targetCam: Math.floor(rng() * 8), seed };
+    return m.total===1 && !m.aborted && m.wrongWithStep<=12 &&
+      m.maxWrongDepth>=lo && m.maxWrongDepth<=hi &&
+      m.forks.filter(f=>f.steps>=minSteps[level]).length>=3;
+  }
+  // 每条模板记录 20 面路径的额外共边关系，以及沿路径放置的编码。
+  // 取模加法的可逆倍乘保留合并规则和各字母、数字的出现次数。
+  const templates=[
+  [
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "B8B7B2A7C9C0D6B0A6C5C4A5D8E3D9E2D1A3E4E1"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "B8B7B2A7C9C0D6B0A6C5C4A5D8E3D9E2D1A3E4E1"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "C8C6C2D6B3B2A1C0D1B5B8D4A3E7A5A7E9D9E0E4"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "C8C6C2D6B3B2A1C0D1B5B8D4A3E7A5A7E9D9E0E4"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "D7D4D3B4A9A2C5D0B5A0A6B1C2E3C9C6E8B8E1E7"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "B5B4B6A5C9C8D2B0A2C6C1A9D4E3D1D3E7A7E8E0"
+    ],
+    [
+      "4,19,37,55,73,112,139,151,178,196,214",
+      "B4B9B0A3C4A7E7D8B5A0C5D2D1E8D3A1E6E9C6C2"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "C1C6C8D5B1B8A4C0D4B0B3D7A2A7E6A3E9D9E5E2"
+    ],
+    [
+      "10,13,28,54,67,95,117,139,199,238,256",
+      "A4A8C2D0D3E5D2D1B8A5E3A6B9C6C4E9C1B0E7B7"
+    ],
+    [
+      "4,7,29,51,73,114,136,177,218,259,319",
+      "C3C9C1D3B6D9A5A8B2E2C6D8B5B7E0D0A4E4A7E1"
+    ],
+    [
+      "4,13,31,49,67,114,139,178,217,256,319",
+      "C1C5E6D6B8B5E9B3B0A2C7C0A9D2E1D4D8A3E4A7"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "C8C1C2D1B0B2A3C0D3B9B7D9A8E7A5A4E6D6E5E4"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "C8C1C2D1B0B2A3C0D3B9B7D9A8E7A5A4E6D6E5E4"
+    ],
+    [
+      "13,16,38,52,79,91,109,139,157,175,214",
+      "C6A6D7E3D2B5A1A9E5A4C9D4D0C3B0B8E1B7C8E2"
+    ],
+    [
+      "4,13,31,49,67,114,136,177,218,259,319",
+      "A2A9E1A4A3C8D7C5B2B6E3B4C7E0E8D5D6D0C1B9"
+    ],
+    [
+      "16,19,28,55,67,94,112,130,199,238,277",
+      "D4D2E6D0D3B9A8A0C7B7A4E1A2B3C1C5E9C6B5E8"
+    ],
+    [
+      "10,19,28,46,79,97,115,154,193,238,256",
+      "C6C2C0E8C1D9B2B5E6B8B1D5A9D4E7E3A4A0A3D7"
+    ],
+    [
+      "16,19,34,52,79,91,118,130,157,175,193",
+      "D4D5D8E7D1B8A5B3C0C6E9C3C7B9E1A0A2E2A4B6"
+    ],
+    [
+      "16,19,28,55,67,94,112,130,199,238,277",
+      "C5C4C7E6C8D4B5A9D9B0B2E1B7D8A0A3D1E3E2A6"
+    ],
+    [
+      "10,13,28,54,67,95,117,139,199,238,256",
+      "A3E3A1A2C6D0B6A5B1C7E8C0C4B2E5D7D8D4B9E9"
+    ]
+  ],
+  [
+    [
+      "13,16,38,52,79,91,109,139,157,175,214",
+      "B2B4B7A3C5C9E7C2C6A5D3A8E4E6D8D0D1A9E1B0"
+    ],
+    [
+      "16,19,34,52,79,91,118,130,157,175,193",
+      "A5A0A3E8A7C5D9C4B2B4C0E6E1B7B9C6E2D8D1D3"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "D9D4D1B4A1A3C8D0B8A6A9B3C2E5C7E2C5B7E6E0"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "D9D4D1B4A1A3C8D0B8A6A9B3C2E5C7E2C5B7E6E0"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "C1C4C2D7B5B4A6C0D6B9B0D5A9A3E7A1E8D8E3E2"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "C1C4C2D7B5B4A6C0D6B9B0D5A9A3E7A1E8D8E3E2"
+    ],
+    [
+      "7,10,25,51,79,97,136,175,193,259,298",
+      "C2C0C4E6C5D1B8B7D6A4D0E1E8A9A7A3D9E3B2B5"
+    ],
+    [
+      "16,19,34,52,79,91,118,130,157,175,193",
+      "C8E8C9C5D2B6B3A1C0D1B2B4D7A0A9E6A7D3E4E5"
+    ],
+    [
+      "10,19,37,49,76,88,115,133,151,259,298",
+      "A4A3A0B7C9D6B5D1A6C7D0D8C5B4E9B3E2C2E1E8"
+    ],
+    [
+      "13,19,25,52,70,88,139,157,196,235,298",
+      "D1D0D2B3E3A8E1A2A5B8C6B4E9E7C0C4C5D9B7A6"
+    ],
+    [
+      "16,19,34,52,79,91,118,130,157,175,193",
+      "A8A3A6E7A0C7D2D6C5B4C9E2E9B0B5B8C3E1D4D1"
+    ],
+    [
+      "13,16,31,57,70,98,109,139,154,172,319",
+      "D6D8D3B7E7A2E9A6A9C4D0B4A1E5B5C3B8E2C0C1"
+    ],
+    [
+      "7,16,34,46,73,91,109,177,218,259,319",
+      "A5A0C5D7D4E6D1E7D9B6A4A8B8C2E0C3C9B2E1B3"
+    ],
+    [
+      "16,19,34,52,79,91,118,130,157,175,193",
+      "D4E4D3D2B9A6A3C8D0B8A7A2B7C0C9E6C5B1E5E1"
+    ],
+    [
+      "7,16,25,55,73,91,130,177,199,259,298",
+      "C9C2C7D8E8B1B6A5C0D5B2B9D6A7D3E0E1A4E4A3"
+    ],
+    [
+      "4,19,31,49,67,118,136,175,214,259,277",
+      "A6A5A8C9D7E6D9D8A3E2E7B2B1B0C3E1C4C0D4B5"
+    ],
+    [
+      "4,13,31,49,67,114,136,177,218,259,319",
+      "C5E5C4C3E2C6D8B1E9D9A6A8E3A7D0B0B4B7D1A2"
+    ],
+    [
+      "10,19,37,49,76,88,115,133,151,259,298",
+      "C5C2C0D7B8B9D4A1D5E2E1A8A0A9B7C6B3E6E4D3"
+    ]
+  ],
+  [
+    [
+      "7,10,25,51,79,97,136,175,193,259,298",
+      "C1C4C7E2C3D5B0B3D8A1E9A6A4D9E6E0B5B2D7A8"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "A2B2C3A5D7D8A0E4E6D0D1C1B3C4E9E5B8B9A7C6"
+    ],
+    [
+      "13,16,38,52,79,91,109,139,157,175,214",
+      "C7C5A2E2D4B6A4E0A6A5C1D3D7E1D8C9B0E9B8B3"
+    ],
+    [
+      "13,19,31,58,70,97,109,136,154,172,319",
+      "A3C3D2C5B4B1C0E8E7B5B2D7A1D8E6A4A6D0E9C9"
+    ],
+    [
+      "7,13,25,54,76,98,139,172,199,217,235",
+      "D9C9B8E7B2B7D6A0A4D0E4E1A5A8C3E3D2C5B6C1"
+    ]
+  ],
+  [
+    [
+      "7,16,25,55,73,91,130,177,199,259,298",
+      "E5E6E2D3D2D1B6A1E7A9A8C4D9C3B0B4A7C8C0B5"
+    ],
+    [
+      "7,16,38,46,79,91,109,175,214,259,277",
+      "B6C6E3E1D0B0A9A4B3C2A5D2D8E5D9C4B7A1C7E8"
+    ],
+    [
+      "16,19,28,55,67,94,112,130,199,238,277",
+      "D1A1E3B4B8A2C8B0E9E0C9C3C5A7D6D4E7D5B2A6"
+    ],
+    [
+      "7,19,25,58,76,94,133,172,199,217,235",
+      "E1E4E9B4B2B5D1A2A5C8D0B8A3A6D7E3C0C7C9D6"
+    ]
+  ],
+  [
+    [
+      "13,16,38,52,79,91,109,139,157,175,214",
+      "E1D1D8B9A0A7C6D4B0A6A3C9D3C2B5E7B8C5E2E4"
+    ]
+  ]
+];
+  // 按起点枚举所有不重复的完整走法，按额外共边关系分组，同组可复用编码。
+  const cache=new Map();
+  function layouts(start) {
+    if(cache.has(start))return cache.get(start);
+    const groups=new Map(), path=[start];
+    function visit(cur,mask) {
+      if(path.length===20) {
+        const links=[];
+        path.forEach((f,i)=>{
+          for(const adj of G.ADJ[f]){
+            const j=path.indexOf(adj);
+            if(j>i+1)links.push(i*20+j);
+          }
+        });
+        const key=links.sort((a,b)=>a-b).join(',');
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(path.slice());
+        return;
+      }
+      for(const next of G.ADJ[cur]){
+        if(mask & (1<<next))continue;
+        path.push(next);visit(next,mask|(1<<next));path.pop();
+      }
+    }
+    visit(start,1<<start);
+    cache.set(start,groups);
+    return groups;
+  }
+  function pick(seed,level=2,start=null) {
+    const rng=makeRng(seed), pool=templates[level];
+    const groups=layouts(start ?? Math.floor(rng()*20));
+    const offset=Math.floor(rng()*pool.length);
+    for(let t=0;t<pool.length;t++){
+      const [key,line]=pool[(offset+t)%pool.length];
+      const paths=groups.get(key);
+      const first=Math.floor(rng()*paths.length);
+      const lm=1+Math.floor(rng()*4),dm=[1,3,7,9][Math.floor(rng()*4)];
+      for(let j=0;j<paths.length;j++){
+        const path=paths[(first+j)%paths.length];
+        const codes=new Array(20);
+        path.forEach((face,k)=>{
+          const c=RULES.parseCode(line.slice(2*k,2*k+2));
+          codes[face]={l:RULES.fromVal((c.l+1)*lm),d:c.d*dm%10};
+        });
+        const m=metrics(codes);
+        if(qualifies(m,level) && m.start===path[0] && GAL.distinctViews(m.path))
+          return {codes:codes.map(RULES.codeStr),seed,targetCam:Math.floor(rng()*8)};
+      }
     }
     return null;
   }
-  return { pick, metrics, buildAlong, bands };
+  return {pick, metrics, bands, minSteps, qualifies};
 })();
-
 /* ---------- 5b. 难度分级预设例题（全部唯一解；默认 = 困难档） ---------- */
-const EXAMPLES = [
-  { tier: '入门', seed: 5200101, targetCam: 5,
-    codes: ['A3', 'B2', 'E5', 'D4', 'E9', 'D0', 'C6', 'D3', 'A6', 'B7', 'D8', 'C2', 'B8', 'C5', 'A7', 'E1', 'A1', 'C4', 'E0', 'B9'] },
-  { tier: '进阶', seed: 5200102, targetCam: 7,
-    codes: ['A4', 'A5', 'B9', 'E4', 'E7', 'E0', 'A1', 'C3', 'C2', 'A6', 'C6', 'D2', 'D3', 'B7', 'E8', 'C8', 'B5', 'B0', 'D1', 'D9'] },
-  { tier: '困难', seed: 5200103, targetCam: 1,
-    codes: ['C0', 'D3', 'A0', 'D2', 'B3', 'E2', 'B5', 'D5', 'C6', 'E7', 'B8', 'C7', 'A9', 'A6', 'B4', 'C4', 'E1', 'E9', 'D1', 'A8'] },
-  { tier: '专家', seed: 5200104, targetCam: 5,
-    codes: ['E1', 'C3', 'C5', 'D0', 'C2', 'D4', 'E2', 'B7', 'C6', 'A0', 'A9', 'E3', 'D8', 'B4', 'B1', 'A6', 'B9', 'D5', 'E8', 'A7'] },
-  { tier: '极限', seed: 5200105, targetCam: 4,
-    codes: ['C7', 'A9', 'C2', 'D5', 'D0', 'C9', 'C4', 'E7', 'E8', 'E1', 'D3', 'B8', 'B5', 'A6', 'D4', 'B2', 'B3', 'A0', 'A1', 'E6'] }
-];
+const EXAMPLES = ['入门','进阶','困难','专家','极限'].map((tier,i)=>{
+  const puzzle=PUZZLE.pick([5400101,5408020,5426961,5425695,5431777][i],i);
+  return {tier,...puzzle};
+});
 // 零基模式按相同数值重映射字母，保证预设题的合法路径不变。
 function exampleCodes(e) {
   if (RULES.getMode() === 'cyclic') return e.codes.slice();
@@ -1376,7 +1612,12 @@ function undoSearch(){
 function bindSearch(){
   $('returnSearch').onclick=beginSearch;
   $('hostStart').innerHTML='<option value="">随机起点</option>'+G.F.map((_,i)=>`<option value="${i}">${faceName(i)}</option>`).join('');
-  $('hostLevel').innerHTML=EXAMPLES.map((e,i)=>`<option value="${i}">${e.tier} · ${PUZZLE.bands[i].join('–').replace('19–19','19')} 面</option>`).join('');
+  $('hostLevel').innerHTML=EXAMPLES.map((e,i)=>`<option value="${i}">${e.tier} · 岔路 ≥ ${PUZZLE.minSteps[i]} 步</option>`).join('');
+  $('hostLevel').onchange=()=>{
+    const level=+$('hostLevel').value;
+    const [lo,hi]=PUZZLE.bands[level];
+    $('difficultyInfo').textContent=`新题要求：至少 3 个不同岔点，各有一条错路可走 ${PUZZLE.minSteps[level]} 步以上。选错起点时，最长可到第 ${lo===hi?lo:lo+'–'+hi} 面。`;
+  };
   $('hostGenerate').onclick=()=>{
     const start=$('hostStart').value;
     newQuestion(+$('hostLevel').value,start===''?null:+start);
@@ -1635,11 +1876,15 @@ function applyCfgFromText() {
   if (errs.length) { setCfgStat('✗ ' + errs.join('；'), false); return; }
   RULES.setMode(obj.letterMode || CFG.letterMode);
   const check = RULES.solveAll(obj.codes.map(RULES.parseCode), { capPaths: 2, capNodes: 200000 });
+  const profile = PUZZLE.metrics(obj.codes.map(RULES.parseCode));
   RULES.setMode(CFG.letterMode);
   if (check.per.some(p => p.aborted) || check.total !== 1) {
     const reason = check.per.some(p => p.aborted) ? '未能完成校验' : check.total ? '存在多条完整路线' : '没有完整路线';
     setCfgStat('未应用：' + reason + '。请确保只有一条路线能走完 20 面。', false);
     return;
+  }
+  if (profile.aborted || profile.forks.filter(f=>f.steps>=PUZZLE.minSteps[0]).length<3) {
+    setCfgStat('未应用：正确路线中途需有至少 3 个不同岔点，每处至少能沿错路走 4 步。',false);return;
   }
   if (!GAL.distinctViews(check.per.find(p=>p.n).paths[0])) {
     setCfgStat('未应用：有机位投影重合，无法一一匹配。',false);return;
@@ -1842,6 +2087,10 @@ function bindEvents() {
   $('btnDemo').onclick = () => S.manual ? openModal('demoConfirm') : toggleDemo();
   $('btnCfg').onclick = () => {
     $('hostLevel').value=String(levelIndex);$('hostStart').value='';
+    $('hostLevel').onchange();
+    const info=PUZZLE.metrics(CODES);
+    const depths=info.forks.map(f=>f.steps).sort((a,b)=>b-a).slice(0,3);
+    $('currentInfo').textContent=`当前题已验算 · 唯一路线 · 中途最长的三条错路分别可走 ${depths.join('、')} 步。`;
     $('cfgText').value = JSON.stringify({ seed: CFG.seed, letterMode: CFG.letterMode, codes: CFG.codes }, null, 2);
     $('cfgStat').textContent = ''; openModal('cfgModal');
   };
