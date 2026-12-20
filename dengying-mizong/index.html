@@ -222,6 +222,30 @@ dialog b {color:var(--gold)}
 @media(max-width:345px) {
   .auto-tools svg {display:none}
 }
+.settings {gap:20px}
+.speed {color:#bdcfe2;font-size:14px;white-space:nowrap}
+.speed select {
+  font:inherit;font-variant-numeric:tabular-nums;color:var(--gold);cursor:pointer;
+  border:1px solid #38516b;border-radius:9px;background:#14263b;
+  height:36px;padding:0 7px;
+}
+.speed select:hover {border-color:#c89f59}
+.speed select:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:620px) {
+  .settings {gap:10px}
+  .speed {font-size:12px;gap:6px}
+  .speed select {padding:0 3px}
+  .subtitle {display:none}
+}
+@media(max-width:450px) {
+  #help span {display:none}
+  #help {font-size:17px;padding:7px 2px}
+}
+@media(max-width:350px) {
+  .settings {gap:5px}
+  .brand {gap:5px}
+  h1 {font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -251,7 +275,14 @@ dialog b {color:var(--gold)}
       <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <h1>灯影迷踪</h1><span class="subtitle">六键挑战</span>
     </div>
-    <button class="quiet row" id="help"><svg aria-hidden="true"><use href="#helpIcon"/></svg>玩法说明</button>
+    <div class="settings row">
+      <label class="speed row">动画速度
+        <select id="speed" aria-label="动画速度（每步时长）">
+          <option value="default">默认</option>
+        </select>
+      </label>
+      <button class="quiet row" id="help" aria-label="玩法说明" title="玩法说明"><svg aria-hidden="true"><use href="#helpIcon"/></svg><span>玩法说明</span></button>
+    </div>
   </header>
   <section class="toolbar row between" aria-label="选择题目">
     <div class="size-wrap row">
@@ -303,6 +334,7 @@ dialog b {color:var(--gold)}
   <p>按下一个按钮算一步。用 <b>6 步</b>让每盏灯都与目标一致，按钮可以重复使用。超过 6 步后仍可练习。</p>
   <p><b>自动演示</b> 从起点逐步展示六步解法，可随时暂停或手动接着试。「返回原局」恢复演示前的进度。</p>
   <p><b>自动完成</b> 从当前盘面快速接着解，保留已走的步骤，总步数可能超过六步。蓝色按键记录表示程序操作。</p>
+  <p><b>动画速度</b> 可设为每步 0.1 至 3 秒。手动按键、撤销、演示和自动完成共用这个时长，慢放上一步用时约为两倍。选「默认」恢复原来的节奏。</p>
   <p id="guideRules"></p>
   <p>箭头指向灯的移动方向。镜像时，整盘的灯同时沿左右或上下方向对调。原地反转时，<b>＋</b> 表示亮起，<b>−</b> 表示熄灭。点「慢放」可重看上一步，不计步数。</p>
   <p>关闭「显示规则」可以自己推理。切换尺寸会保留各盘面的进度。「换一题」会替换当前尺寸的题目。</p>
@@ -475,6 +507,25 @@ const number = i=>String(i+1).padStart(2,'0');
 let game;
 let reveal = true;
 
+const speed=$('speed');
+const speedKey='dengying-mizong.stepMs';
+for(let ms=100;ms<=3000;ms+=100) {
+  speed.add(new Option((ms/1000).toFixed(1)+' 秒/步',String(ms)));
+}
+try {
+  const saved=localStorage.getItem(speedKey);
+  if([...speed.options].some(option=>option.value===saved)) speed.value=saved;
+} catch {} // 离线打开或禁用存储时，仍可在本页调速。
+let stepMs=Number(speed.value)||0;
+speed.onchange=()=>{
+  stepMs=Number(speed.value)||0;
+  try { localStorage.setItem(speedKey,speed.value) } catch {}
+  if(stepMs && auto && !auto.paused && !playing) {
+    clearTimeout(auto.timer);
+    advanceAuto();
+  }
+};
+
 // 演示用单独的盘面，原局保留在 games 中。每次只执行一步，暂停时不会预先记步。
 let auto=null;
 function inDemo() {
@@ -494,6 +545,7 @@ function advanceAuto() {
 function afterMotion() {
   if(auto) {
     if(game.state===game.goal || !auto.keys.length) auto=null;
+    else if(stepMs) return advanceAuto();
     else auto.timer=setTimeout(advanceAuto,auto.mode==='demo'?550:45);
   }
   render();
@@ -513,7 +565,7 @@ function startAuto(mode) {
   if(mode==='demo') game={...game,state:game.start,path:[]};
   auto={mode,keys:solve(game),paused:false};
   render();
-  if(mode==='demo') auto.timer=setTimeout(advanceAuto,450);
+  if(mode==='demo' && !stepMs) auto.timer=setTimeout(advanceAuto,450);
   else advanceAuto();
 }
 function renderAuto() {
@@ -601,7 +653,7 @@ function playNext() {
   motionStatus();
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&!slow;
-  const duration=(slow?1.9:auto?.mode==='complete'?0.33:1)*(mirror?850:rule.flip?1000:1100);
+  const defaultMs=(auto?.mode==='complete'?0.33:1)*(mirror?850:rule.flip?1000:1100);
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*(3-2*x);
   const symbol=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -660,16 +712,17 @@ function playNext() {
       orb.style.transform=`scale(${reduced?1:1-.33*Math.sin(Math.PI*clamp(t/.68))})`;
     }
   }
-  let previous, progress=0;
+  // 按每帧的时间增量推进，途中调速不跳帧，暂停时间不计入。
+  let previous, elapsed=0;
   playing.resume=()=>{
-    previous=undefined;
+    previous=stepMs ? document.timeline?.currentTime : undefined;
     frameId=requestAnimationFrame(tick);
   };
   function tick(now) {
-    progress+=now-(previous??now);
+    const duration=(stepMs || defaultMs)*(slow?1.9:1);
+    elapsed+=Math.max(0,now-(previous??now))/duration;
     previous=now;
-    const elapsed=progress/duration;
-    if(elapsed>=1) {
+    if(elapsed>=1-1e-8) {
       layer.remove();
       board.classList.remove('playing');
       $('controls').children[index].classList.remove('playing-key');
@@ -682,7 +735,7 @@ function playNext() {
     else shift(elapsed);
     frameId=requestAnimationFrame(tick);
   }
-  frameId=requestAnimationFrame(tick);
+  playing.resume();
 }
 
 function drawBoard(el, value) {
@@ -816,7 +869,7 @@ $('help').onclick=()=>{
 };
 $('close').onclick=()=>$('guide').close();
 window.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||$('guide').open) return;
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||$('guide').open||e.target===speed) return;
   if(/^[1-6]$/.test(e.key)) choose(Number(e.key)-1);
   if(e.key==='Backspace'){e.preventDefault();$('undo').click()}
   if(e.key.toLowerCase()==='r') $('reset').click();
