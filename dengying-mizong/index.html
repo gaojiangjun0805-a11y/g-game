@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#091321">
+<title>灯影迷踪 · 六键挑战</title>
+<meta name="description" content="在六步内复现目标灯阵，支持 3×3 至 9×9 盘面和动态按键规则。">
+<style>
+:root {
+  color-scheme:dark;
+  --gold:#ffcf77;
+  --muted:#a2b6cd;
+  --line:#2a4058;
+  --panel:#112135;
+  --n:5;
+  font:15px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  color:#f4f6fa;
+  background:#081220;
+}
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;background:radial-gradient(ellipse at 30% 8%,#14294288,transparent 56%)}
+h1,h2,p {margin:0}
+button {font:inherit;cursor:pointer;border:none;color:inherit;background:none;padding:0;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s}
+button:disabled {opacity:.45;cursor:default}
+button:focus-visible {outline:3px solid var(--gold);outline-offset:3px}
+svg {display:block;flex-shrink:0;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.row {display:flex;align-items:center;gap:9px}
+.between {justify-content:space-between}
+.shell {max-width:1140px;padding:0 30px 28px;margin:auto}
+header {height:79px;border-bottom:1px solid #273b51}
+.brand {gap:13px}
+.logo {display:grid;grid-template-columns:repeat(3,7px);gap:4px}
+.logo i,.dot {width:7px;height:7px;border-radius:50%;background:#465d75}
+.logo i:nth-child(even),.logo i:nth-child(5),.lit {background:var(--gold);box-shadow:0 0 8px #fcb33377}
+h1 {font-size:24px;letter-spacing:.1em;color:#ffde9b}
+.subtitle {color:var(--muted);font-size:14px;line-height:18px;letter-spacing:.12em;border-left:1px solid #3d526b;padding-left:15px}
+.quiet {color:#bfd0e1;font-size:14px;padding:8px 0}
+.toolbar {padding:22px 0;gap:12px}
+.size-label {font-weight:600;margin-right:8px}
+.sizes {display:flex;gap:5px;padding:4px;border-radius:12px;background:#081323;border:1px solid #293e54}
+.sizes button {padding:0 14px;height:34px;border-radius:8px;font-size:14px;color:#b5c7db;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sizes button[aria-pressed=true] {color:#2d210f;background:linear-gradient(#ffdc94,#f3bc64);font-weight:700;box-shadow:0 1px 10px #ffc15a20}
+.tool {font-size:14px;border-radius:10px;border:1px solid #38516b;padding:9px 16px;justify-content:center;color:#d4e2f0;background:#14263b}
+#shuffle {color:var(--gold);border-color:#796443;background:#ffcb6809}
+.arena {display:grid;grid-template-columns:1.04fr 1fr;gap:18px;grid-template-areas:"current goal" "current keys" "record record";grid-template-rows:auto 1fr auto}
+.panel,dialog {border:1px solid var(--line);background:linear-gradient(122deg,#14263b,#101e30);border-radius:19px;box-shadow:0 8px 22px #020b151a}
+.current {grid-area:current;background:radial-gradient(ellipse at 50% 50%,#1d354f,#102033 80%);padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between}
+h2 {font-weight:650;font-size:18px;letter-spacing:.04em}
+h2 svg {color:var(--gold);width:21px;height:21px}
+.moves {font-size:14px;color:#afc1d5;gap:6px;font-variant-numeric:tabular-nums}
+#count {font-size:23px;font-weight:700;color:var(--gold)}
+#count.over {color:#ffa095}
+#ticks {display:flex;gap:4px;margin-right:5px}
+#ticks i {width:6px;height:16px;border-radius:2px;background:#36506a}
+#ticks i.used {background:var(--gold)}
+.board {
+  display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  width:min(100%,400px);aspect-ratio:1;margin:20px auto;
+  padding:4.5%;gap:calc(14% / var(--n));
+  background:linear-gradient(135deg,#0b1929,#091524);border:1px solid #334e69;border-radius:22px;
+  box-shadow:inset 0 3px 18px #020912b3,0 1px 0 #48719745;
+}
+.lamp {
+  border-radius:50%;background:radial-gradient(circle at 48% 65%,#344a60,#263b50 77%);
+  box-shadow:inset 0 2px 5px #071525,0 1px 0 #45617d,inset 0 0 0 1px #1b3147;
+  transition:background-color .2s,box-shadow .2s;
+}
+.lamp.on {
+  background:radial-gradient(circle at 44% 35%,#fff8d6 2%,#ffe5a5 36%,#ffc45c 74%,#eea447);
+  box-shadow:0 0 9px #ffbc4fa6,0 0 23px #ee992555,inset 0 0 0 1px #ffe09f,inset 0 0 6px #fff9de;
+}
+.foot {color:var(--muted);font-size:14px;flex-wrap:wrap}
+#litCount {white-space:nowrap}
+#status.win {color:#87eac1;font-weight:700}
+.goal {grid-area:goal;padding:19px 24px}
+.goal-copy p {font-size:14px;color:#b2c5d9;margin:12px 0 22px}
+.legend {display:flex;gap:20px;color:var(--muted);font-size:13px}
+.dot {display:inline-block;width:10px;height:10px}
+#target {width:152px;flex-shrink:0;margin:0;border-radius:13px;padding:10px}
+#target .lamp {box-shadow:inset 0 1px 3px #0f2033,0 1px #45617d}
+#target .lamp.on {box-shadow:0 0 7px #ffc2528c}
+.keys {grid-area:keys;padding:21px 24px 24px;display:flex;flex-direction:column}
+#reveal {font-size:13px;color:#bdcfe2;padding:5px 0}
+.switch {width:32px;height:18px;background:#455d76;border-radius:12px;padding:3px}
+.switch::before {content:"";display:block;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}
+[aria-checked=true] .switch {background:var(--gold)}
+[aria-checked=true] .switch::before {transform:translateX(14px);background:#392a15}
+.controls {margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
+.action {display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:7px;text-align:left;min-height:81px;border-radius:12px;padding:12px 14px;background:linear-gradient(120deg,#1c334b,#192e45);border:1px solid #33506c}
+.action svg {color:var(--gold);width:21px;height:21px}
+.key {margin-left:auto;font:600 12px/20px ui-monospace,monospace;color:#bacde2;text-align:center;padding:0 5px;border:1px solid #405b76;border-radius:5px;background:#13283e}
+.action small {color:#acbfd5;font-size:13px}
+.action:active:enabled {background:#35445a;transform:translateY(1px)}
+.action:disabled {opacity:.72}
+.record {grid-area:record;padding:17px 24px;gap:16px}
+.record h2 {font-size:16px;white-space:nowrap}
+#path {flex:1;color:#93a9c0;font-size:14px;flex-wrap:wrap;gap:6px}
+#path span {padding:4px 10px;background:#213951;border-radius:6px;color:#ffda93;font:600 14px/22px monospace}
+#path svg {width:13px}
+dialog {max-width:min(440px,92vw);padding:24px;color:inherit}
+dialog::backdrop {background:#020914bb;backdrop-filter:blur(5px)}
+dialog p {margin-top:16px;color:#c1cfde;line-height:1.8}
+dialog b {color:var(--gold)}
+#close {padding:5px}
+@media(hover:hover) {
+  .action:enabled:hover,.tool:enabled:hover,#shuffle:hover {border-color:#d1ab66;background:#243a50;color:#ffdd9c}
+  .quiet:hover,.sizes button[aria-pressed=false]:hover {color:var(--gold)}
+}
+@media(max-width:1000px) {
+  .shell {padding:0 18px 18px}
+  .arena {gap:13px;grid-template-columns:1fr 1.15fr}
+  .current,.goal,.keys,.record {padding:16px}
+  .action {padding:10px;min-height:76px}
+  .action small {font-size:12px}
+  .sizes button {padding:0 10px}
+  #target {width:130px}
+  .goal-copy p {max-width:13em}
+  .foot {font-size:13px}
+}
+@media(max-width:800px) {
+  .shell {max-width:630px;padding:0 14px 18px}
+  header {height:61px}
+  h1 {font-size:20px}
+  .subtitle {font-size:12px;padding-left:9px}
+  .brand {gap:9px}
+  .logo {gap:3px;grid-template-columns:repeat(3,6px)}
+  .logo i {width:6px;height:6px}
+  .quiet,.tool {font-size:13px}
+  .toolbar {display:grid;grid-template-columns:1fr auto;gap:9px;padding:12px 0}
+  .size-wrap {display:contents}
+  .size-label {font-size:14px}
+  .sizes {grid-area:2/1/3/-1;gap:2px;padding:3px}
+  .sizes button {padding:0;font-size:13px;flex:1}
+  #shuffle {padding:4px 9px}
+  .arena {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:"current goal" "keys keys" "record record";gap:10px}
+  .panel {border-radius:14px;padding:12px}
+  h2,.record h2 {font-size:15px}
+  h2.row {gap:6px}
+  h2 svg {width:17px;height:17px}
+  .current {gap:10px}
+  #ticks,.current h2 svg,.goal-copy p,.legend {display:none}
+  .moves {gap:3px;font-size:12px}
+  #count {font-size:16px}
+  .board,#target {width:100%;margin:0;padding:5%;border-radius:12px}
+  #target {padding:6%;border-radius:9px}
+  .goal {flex-direction:column;justify-content:flex-start;gap:10px}
+  .goal-copy {width:100%}
+  .goal-copy h2 {height:24px;justify-content:center}
+  .goal::after {content:"6 步内复现目标";font-size:12px;color:var(--muted);text-align:center;margin:auto}
+  .foot {justify-content:center;gap:3px;text-align:center;font-size:12px}
+  .controls {margin-top:10px;gap:7px}
+  .action {min-height:68px;gap:4px;padding:9px}
+  .action .row {font-size:14px;gap:6px}
+  .action svg {width:18px;height:18px}
+  .key {font-size:11px;line-height:17px;padding:0 4px}
+  .record {flex-wrap:wrap;gap:9px}
+  #path {order:3;flex-basis:100%}
+  .tool {padding:6px 10px}
+}
+@media(max-width:420px) {
+  .shell {padding:0 10px 12px}
+  .panel {padding:10px}
+  .action small {font-size:11.5px}
+  .goal {padding:10px 7px}
+  .foot #litCount {display:none}
+  .subtitle {display:none}
+}
+@media(max-width:355px) {
+  .action {padding:6px}
+  .action small {font-size:10px}
+  .goal h2 svg {display:none}
+  .tool {padding:5px 7px}
+  .record {gap:4px}
+  .record h2 svg {display:none}
+}
+@media(prefers-reduced-motion:reduce) {* {transition:none!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+  <symbol id="shuffleIcon" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 4.5-3.5M14.5 9.5Q17 6 19 6h2m-3-3 3 3-3 3"/></symbol>
+  <symbol id="cw" viewBox="0 0 24 24"><path d="M21 4v6h-6m5.8-.2A9 9 0 1 0 20 16"/></symbol>
+  <symbol id="ccw" viewBox="0 0 24 24"><path d="M3 4v6h6M3.2 9.8A9 9 0 1 1 4 16"/></symbol>
+  <symbol id="horizontal" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M9 12H2l4-4m-4 4 4 4m9-4h7l-4-4m4 4-4 4"/></symbol>
+  <symbol id="vertical" viewBox="0 0 24 24"><g transform="rotate(90 12 12)"><use href="#horizontal" width="24" height="24"/></g></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></symbol>
+  <symbol id="invert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M3 5v5h5M3.3 10a9 9 0 1 1 .6 6M12 7v5l3 2"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>
+<main class="shell">
+  <header class="row between">
+    <div class="row brand">
+      <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>灯影迷踪</h1><span class="subtitle">六键挑战</span>
+    </div>
+    <button class="quiet row" id="help"><svg aria-hidden="true"><use href="#helpIcon"/></svg>玩法说明</button>
+  </header>
+  <section class="toolbar row between" aria-label="选择题目">
+    <div class="size-wrap row">
+      <span class="size-label" id="sizeLabel">盘面大小</span>
+      <div id="sizes" class="sizes" role="group" aria-labelledby="sizeLabel"></div>
+    </div>
+    <button id="shuffle" class="row tool"><svg aria-hidden="true"><use href="#shuffleIcon"/></svg>换一题</button>
+  </section>
+  <section class="arena" aria-label="灯阵挑战">
+    <div class="current panel">
+      <div class="row between">
+        <h2 class="row"><svg aria-hidden="true"><use href="#grid"/></svg>当前盘面</h2>
+        <div class="row moves"><div id="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong id="count">0</strong> / 6 步</div>
+      </div>
+      <div id="board" class="board" role="img"></div>
+      <div class="foot row between"><span id="status" aria-live="polite"></span><span id="litCount"></span></div>
+    </div>
+    <div class="goal panel row between">
+      <div class="goal-copy">
+        <h2 class="row"><svg aria-hidden="true"><use href="#aim"/></svg>目标盘面</h2>
+        <p>用 6 步还原目标灯阵。</p>
+        <div class="legend"><span class="row"><i class="dot lit"></i>亮灯</span><span class="row"><i class="dot"></i>灭灯</span></div>
+      </div>
+      <div id="target" class="board" role="img"></div>
+    </div>
+    <div class="keys panel">
+      <div class="row between">
+        <h2 class="row"><svg aria-hidden="true"><use href="#sliders"/></svg>操作按钮</h2>
+        <button id="reveal" class="row" role="switch" aria-checked="true">显示规则<span class="switch"></span></button>
+      </div>
+      <div id="controls" class="controls"></div>
+    </div>
+    <div class="record panel row between">
+      <h2 class="row"><svg aria-hidden="true"><use href="#clock"/></svg>按键记录</h2>
+      <div class="row" id="path"></div>
+      <div class="row">
+        <button class="tool row" id="undo"><svg aria-hidden="true"><use href="#back"/></svg>撤销一步</button>
+        <button class="tool row" id="reset"><svg aria-hidden="true"><use href="#ccw"/></svg>重置盘面</button>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row between"><h2 id="guideTitle">玩法说明</h2><button id="close" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
+  <p>按下一个按钮算一步。用 <b>6 步</b>让每盏灯都与目标一致，按钮可以重复使用。超过 6 步后仍可练习。</p>
+  <p id="guideRules"></p>
+  <p>关闭「显示规则」可以自己推理。切换尺寸会保留各盘面的进度。「换一题」会替换当前尺寸的题目。</p>
+  <p><b>1 – 6</b> 操作按钮　<b>Backspace</b> 撤销　<b>R</b> 重置</p>
+</dialog>
+<script>
+const original = {
+  start: '0110001011101011101000110',
+  goal:  '0010001110111110111000100',
+};
+const limit = 6;
+
+// 每条规则同时生成按钮文案和位置映射。map[i] 是第 i 盏灯的新位置。
+function buildRules(n) {
+  const cells = Array.from({length: n*n}, (_, i) => i);
+  const row = i => Math.floor(i/n), col = i => i%n;
+  const at = (r,c) => r*n+c;
+  const edge = n-1;
+  function ring(d) {
+    const end = edge-d, loop = [];
+    for (let c=d; c<end; c++) loop.push(at(d,c));
+    for (let r=d; r<end; r++) loop.push(at(r,end));
+    for (let c=end; c>d; c--) loop.push(at(end,c));
+    for (let r=end; r>d; r--) loop.push(at(r,d));
+    return loop;
+  }
+  function rotate(loops, step) {
+    const map = cells.slice();
+    for (const loop of loops) loop.forEach((i,j) => {
+      map[i] = loop[(j+step+loop.length)%loop.length];
+    });
+    return map;
+  }
+  const outer = ring(0);
+  const inner = [];
+  for (let d=1; d<Math.floor(n/2); d++) inner.push(ring(d));
+  const corners = [0,edge,n*n-1,at(edge,0)];
+  const middle = k => Math.abs(2*k-edge)<=1;
+  const cross = cells.filter(i => middle(row(i)) || middle(col(i)));
+  const band = n%2 ? '第 '+(n+1)/2 : '第 '+n/2+'、'+(n/2+1);
+  const rules = [
+    {icon:'cw', name:'外圈顺移', desc:`外圈 ${outer.length} 盏顺时针移 1 格`, map:rotate([outer],1)},
+    inner.length ?
+      {icon:'ccw', name:'内圈逆移', desc:`${inner.length>1?'内侧 '+inner.length+' 圈各':'内圈 '+inner[0].length+' 盏'}逆时针移 1 格`, map:rotate(inner,-1)} :
+      {icon:'ccw', name:'四角逆移', desc:'四角逆时针移到下一角', map:rotate([corners],-1)},
+    {icon:'horizontal', name:'左右镜像', desc:`每行 ${n} 盏左右对调`, map:cells.map(i=>at(row(i),edge-col(i)))},
+    {icon:'vertical', name:'上下镜像', desc:`每列 ${n} 盏上下对调`, map:cells.map(i=>at(edge-row(i),col(i)))},
+    {icon:'cross', name:'十字反转', desc:`${band} 行与${band} 列${n%2?'亮灭互换':''}`, flip:cross},
+    {icon:'invert', name:'全盘反转', desc:`全部 ${n*n} 盏亮灭互换`, flip:cells},
+  ];
+  return rules.map(rule=>{
+    const inverse = [];
+    if (rule.map) rule.map.forEach((to,from)=>{inverse[to]=from});
+    rule.apply = (state, backwards=false) => {
+      const next = [...state];
+      if (rule.flip) {
+        for (const i of rule.flip) next[i] = state[i]==='1'?'0':'1';
+      } else {
+        const map = backwards ? inverse : rule.map;
+        for (const i of cells) next[map[i]]=state[i];
+      }
+      return next.join('');
+    };
+    return rule;
+  });
+}
+
+// 从目标倒推，按最少步数分层。只取第六层，保证不会提前解开。
+function sixStepsAway(goal, rules) {
+  let layer = [goal];
+  const seen = new Set(layer);
+  for(let d=0; d<limit; d++) {
+    const next = [];
+    for(const state of layer) for(const rule of rules) {
+      const before = rule.apply(state,true);
+      if (!seen.has(before)) {
+        seen.add(before);
+        next.push(before);
+      }
+    }
+    layer = next;
+  }
+  return layer;
+}
+function diamond(n) {
+  let goal='';
+  for (let r=0; r<n; r++) for (let c=0; c<n; c++) {
+    goal+= Math.abs(2*r-n+1)+Math.abs(2*c-n+1)<=n ? '1':'0';
+  }
+  return goal;
+}
+
+function defaultPuzzle(n,rules) {
+  if(n===5) return original;
+  const goal = n===3 ? '010111101' : n===4 ? '1000110011101111' : diamond(n);
+  const options = sixStepsAway(goal,rules);
+  // 优先选择各键效果不同、亮灭分布均衡的起点。
+  function score(s) {
+    const distinct = new Set([s,...rules.map(r=>r.apply(s))]).size;
+    return distinct*n*n - Math.abs((s.split('1').length-1) - n*n/2);
+  }
+  let start=options[0];
+  for(const s of options) if(score(s)>score(start)) start=s;
+  return {goal,start};
+}
+function newPuzzle(n,rules,previous) {
+  // 部分高度对称的小盘面没有第六层，跳过这些目标。
+  for(let attempt=0; attempt<8; attempt++) {
+    const goal = Array.from({length:n*n},()=>Math.random()<.5?'0':'1').join('');
+    const lit = goal.split('1').length-1;
+    if(goal===previous.goal || lit<n*n*.3 || lit>n*n*.7) continue;
+    const options = sixStepsAway(goal,rules).filter(s=>s!==previous.start);
+    if(options.length) return {goal,start:options[Math.floor(Math.random()*options.length)]};
+  }
+  const base = defaultPuzzle(n,rules);
+  const goal = base.goal===previous.goal ? rules[5].apply(base.goal) : base.goal;
+  return {goal,start:sixStepsAway(goal,rules).find(s=>s!==previous.start)};
+}
+
+const $ = id=>document.getElementById(id);
+const games = new Map();
+const number = i=>String(i+1).padStart(2,'0');
+let game;
+let reveal = true;
+
+function drawBoard(el, value) {
+  const {n} = game;
+  if (el.childElementCount!==value.length) {
+    el.replaceChildren(...[...value].map(()=>{
+      const lamp=document.createElement('span');
+      lamp.setAttribute('aria-hidden','true');
+      return lamp;
+    }));
+  }
+  [...el.children].forEach((lamp,i)=>lamp.className='lamp'+(value[i]==='1'?' on':''));
+  const rows=Array.from({length:n},(_,r)=>`第${r+1}行 ${value.slice(r*n,(r+1)*n).replaceAll('1','亮').replaceAll('0','灭')}`);
+  el.setAttribute('aria-label',`${n}×${n} 灯阵，`+rows.join('，'));
+}
+function render() {
+  const {state,goal,path,n} = game;
+  const steps=path.length, won=state===goal;
+  drawBoard($('board'),state);
+  $('count').textContent=steps;
+  $('count').classList.toggle('over',steps>limit);
+  [...$('ticks').children].forEach((tick,i)=>tick.classList.toggle('used',i<steps));
+  $('litCount').textContent=`亮灯 ${state.split('1').length-1} / ${n*n}`;
+  const diff=[...state].filter((v,i)=>v!==goal[i]).length;
+  $('status').textContent=won ? (steps<=limit ? `挑战成功！共用 ${steps} 步` : `已用 ${steps} 步完成，试试 6 步内解开`)
+    : steps>=limit ? '可继续练习，或撤销重试' : `与目标相差 ${diff} 盏灯`;
+  $('status').classList.toggle('win',won && steps<=limit);
+  $('undo').disabled=!steps;
+  for(const b of $('controls').children) b.disabled=won;
+  $('path').replaceChildren();
+  if (!steps) $('path').textContent='尚未按键';
+  path.forEach(({index},i)=>{
+    if (i) $('path').insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#next"/></svg>');
+    const chip=document.createElement('span');
+    chip.textContent=number(index);
+    chip.title=`第 ${i+1} 步 · ${reveal?game.rules[index].name:'按钮 '+number(index)}`;
+    $('path').append(chip);
+  });
+}
+function choose(index) {
+  if (game.state===game.goal) return;
+  game.path.push({index,before:game.state});
+  game.state=game.rules[index].apply(game.state);
+  render();
+}
+function showRules() {
+  $('reveal').setAttribute('aria-checked',String(reveal));
+  $('controls').replaceChildren(...game.rules.map((rule,i)=>{
+    const button=document.createElement('button');
+    button.className='action';
+    button.setAttribute('aria-keyshortcuts',String(i+1));
+    button.innerHTML=reveal ?
+      `<span class="row"><svg aria-hidden="true"><use href="#${rule.icon}"/></svg><strong>${rule.name}</strong><span class="key">${number(i)}</span></span><small>${rule.desc}</small>` :
+      `<strong style="text-align:center">按钮 ${number(i)}</strong>`;
+    button.addEventListener('click',()=>choose(i));
+    return button;
+  }));
+  const {n}=game;
+  const inner=n===3?'四角的灯同时逆时针移到下一角。':'每个内圈独立逆时针移动一格，外圈不动。'+(n%2?'中心灯不动。':'');
+  $('guideRules').textContent=reveal ?
+    `${n}×${n} 盘面中，按下 02 键，${inner}按下 05 键，亮灭互换的范围是${n%2?'正中间的一行和一列':'中间两行和中间两列'}，交点只反转一次，共 ${game.rules[4].flip.length} 盏。` :
+    '当前已隐藏按钮规则。观察每次按键前后灯阵的变化，推断六个按钮各自的作用。';
+  render();
+}
+function selectSize(n) {
+  if (!games.has(n)) {
+    const rules=buildRules(n), puzzle=defaultPuzzle(n,rules);
+    games.set(n,{n,rules,...puzzle,state:puzzle.start,path:[]});
+  }
+  game=games.get(n);
+  document.documentElement.style.setProperty('--n',n);
+  for(const b of $('sizes').children) b.setAttribute('aria-pressed',String(Number(b.value)===n));
+  drawBoard($('target'),game.goal);
+  showRules();
+}
+for(let n=3; n<=9; n++) {
+  const button=document.createElement('button');
+  button.textContent=`${n}×${n}`;
+  button.value=n;
+  button.addEventListener('click',()=>selectSize(n));
+  $('sizes').append(button);
+}
+$('shuffle').onclick=()=>{
+  const puzzle=newPuzzle(game.n,game.rules,game);
+  Object.assign(game,puzzle,{state:puzzle.start,path:[]});
+  drawBoard($('target'),game.goal);
+  render();
+};
+$('reset').onclick=()=>{game.state=game.start;game.path=[];render()};
+$('undo').onclick=()=>{
+  const last=game.path.pop();
+  if(last) {game.state=last.before;render()}
+};
+$('reveal').onclick=()=>{reveal=!reveal;showRules()};
+$('help').onclick=()=>$('guide').showModal();
+$('close').onclick=()=>$('guide').close();
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||$('guide').open) return;
+  if(/^[1-6]$/.test(e.key)) choose(Number(e.key)-1);
+  if(e.key==='Backspace'){e.preventDefault();$('undo').click()}
+  if(e.key.toLowerCase()==='r') $('reset').click();
+});
+selectSize(5);
+</script>
+</body>
+</html>
